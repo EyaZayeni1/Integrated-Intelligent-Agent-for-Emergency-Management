@@ -37,6 +37,32 @@ def parse_atom(atom: str) -> tuple[str, list[str]]:
     return predicate, arguments
 
 
+def parse_premise(premise: str) -> tuple[bool, str, list[str]]:
+    """Parse a positive or ``NOT``-prefixed rule premise."""
+    if not isinstance(premise, str):
+        raise ValueError("Rule premise must be a string.")
+
+    text = premise.strip()
+    if text.startswith("NOT "):
+        atom = text[4:].strip()
+        if atom.startswith("NOT ") or not atom:
+            raise ValueError("A premise may contain only one leading NOT.")
+        predicate, arguments = parse_atom(atom)
+        return True, predicate, arguments
+    if text.startswith("NOT") or text.lower().startswith("not "):
+        raise ValueError("Negation must use the exact prefix 'NOT '.")
+
+    predicate, arguments = parse_atom(text)
+    return False, predicate, arguments
+
+
+def parse_conclusion(conclusion: str) -> tuple[str, list[str]]:
+    """Parse a rule conclusion and reject negation in the head."""
+    if isinstance(conclusion, str) and conclusion.strip().startswith("NOT "):
+        raise ValueError("Rule conclusions cannot be negated.")
+    return parse_atom(conclusion)
+
+
 def format_atom(predicate: str, arguments: list[str]) -> str:
     """Format a predicate and its arguments as a simple atom."""
     if not isinstance(predicate, str) or not _PREDICATE_PATTERN.fullmatch(predicate):

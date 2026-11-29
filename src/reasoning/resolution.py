@@ -7,7 +7,8 @@ from collections.abc import Sequence
 from shared.schemas.inference import InferenceStep, Rule
 
 from .knowledge_base import KnowledgeBase
-from .parser import format_atom, parse_atom
+from .inference import NUMERIC_BUILTINS, forward_chain
+from .parser import format_atom, parse_atom, parse_conclusion, parse_premise
 from .unification import Substitution, apply_subst, rename_variables, unify
 
 
@@ -23,7 +24,7 @@ def _format_literal(literal: Literal) -> str:
 
 def _format_clause(clause: Clause) -> str:
     if not clause:
-        return "□"
+        return "empty clause"
     return " OR ".join(_format_literal(literal) for literal in clause)
 
 
@@ -57,11 +58,17 @@ def _make_initial_clauses(
         for fact in kb.to_fact_list()
     ]
     for rule in rules:
-        premises = [parse_atom(premise) for premise in rule.premises]
-        conclusion = parse_atom(rule.conclusion)
+        premises = [parse_premise(premise) for premise in rule.premises]
+        if any(
+            negative or predicate in NUMERIC_BUILTINS
+            for negative, predicate, _ in premises
+        ):
+            # NAF and numeric built-ins are evaluated during forward saturation.
+            continue
+        conclusion = parse_conclusion(rule.conclusion)
         literals: list[Literal] = [
             (False, predicate, tuple(arguments))
-            for predicate, arguments in premises
+            for _, predicate, arguments in premises
         ]
         literals.append((True, conclusion[0], tuple(conclusion[1])))
         clauses.append(tuple(literals))
@@ -136,10 +143,21 @@ def resolution_refutation(
         raise ValueError("step_limit must be at least one.")
 
     predicate, arguments = parse_atom(goal)
-    initial = _make_initial_clauses(kb, rules)
+    working_kb = KnowledgeBase()
+    for fact in kb.to_fact_list():
+        for source in kb.sources_for(fact):
+            working_kb.add_fact(fact, source=source)
+    inference_trace = forward_chain(working_kb, rules)
+    naf_trace = [
+        step.model_copy(deep=True)
+        for step in inference_trace
+        if step.operation in {"negation_as_failure", "warning"}
+    ]
+    initial = _make_initial_clauses(working_kb, rules)
     initial.append(
         ((False, predicate, tuple(arguments)),)
     )
+    goal_clause_key = _canonical_key(initial[-1])
 
     clauses: list[Clause] = []
     identifiers: list[str] = []
@@ -151,9 +169,32 @@ def resolution_refutation(
             clauses.append(clause)
             identifiers.append(f"C{index}")
 
-    queue = deque(range(len(clauses)))
-    trace: list[InferenceStep] = []
+    goal_index = next(
+        index
+        for index, clause in enumerate(clauses)
+        if _canonical_key(clause) == goal_clause_key
+    )
+    queue = deque(
+        [goal_index]
+        + [
+            index
+            for index in range(len(clauses))
+            if index != goal_index
+        ]
+    )
+    trace: list[InferenceStep] = naf_trace
     attempts = 0
+
+    def numbered_trace() -> list[InferenceStep]:
+        return [
+            InferenceStep(
+                step=index,
+                operation=item.operation,
+                details=item.details,
+                derived_fact=item.derived_fact,
+            )
+            for index, item in enumerate(trace, start=1)
+        ]
 
     while queue:
         current_index = queue.popleft()
@@ -171,7 +212,7 @@ def resolution_refutation(
                         ),
                     )
                 )
-                return False, trace
+                return False, numbered_trace()
 
             first = _standardize(current, f"r{attempts}a")
             second = _standardize(other, f"r{attempts}b")
@@ -190,7 +231,7 @@ def resolution_refutation(
                     )
                 )
                 if not resolvent:
-                    return True, trace
+                    return True, numbered_trace()
 
                 key = _canonical_key(resolvent)
                 if key in known:
@@ -200,4 +241,4 @@ def resolution_refutation(
                 identifiers.append(f"R{len(trace)}")
                 queue.append(len(clauses) - 1)
 
-    return False, trace
+    return False, numbered_trace()
