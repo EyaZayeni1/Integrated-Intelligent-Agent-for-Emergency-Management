@@ -1,0 +1,478 @@
+{
+  "model_version": "1.0.0",
+  "library_versions": {
+    "numpy": "2.2.6",
+    "scikit-learn": "1.7.2"
+  },
+  "config": {
+    "seed": 42,
+    "n_static": 4000,
+    "n_temporal": 4000,
+    "test_size": 0.2,
+    "gru_hidden": 16,
+    "gru_epochs": 60,
+    "gru_learning_rate": 0.01,
+    "gru_batch_size": 64
+  },
+  "cleaning": {
+    "raw_records": 4083,
+    "symptoms_normalised": 132,
+    "fahrenheit_converted": 71,
+    "out_of_range_set_missing": {
+      "age": 0,
+      "heart_rate": 22,
+      "systolic_blood_pressure": 0,
+      "oxygen_saturation": 26,
+      "temperature_celsius": 0,
+      "respiratory_rate": 0
+    },
+    "dropped_missing_core_vital": 115,
+    "dropped_duplicates": 82,
+    "clean_records": 3886,
+    "respiratory_rate_missing": 1512
+  },
+  "ml": {
+    "name": "random_forest",
+    "selection": "highest 5-fold cross-validated macro F1 on the training split",
+    "cross_validation": {
+      "logistic_regression": {
+        "cv_f1_macro_mean": 0.6612629738986555,
+        "cv_f1_macro_std": 0.017495461348504916
+      },
+      "decision_tree": {
+        "cv_f1_macro_mean": 0.5979008402609047,
+        "cv_f1_macro_std": 0.01128111719617573
+      },
+      "random_forest": {
+        "cv_f1_macro_mean": 0.6751122142453745,
+        "cv_f1_macro_std": 0.01447965205796993
+      },
+      "knn": {
+        "cv_f1_macro_mean": 0.5926130297800589,
+        "cv_f1_macro_std": 0.024369584335959007
+      }
+    },
+    "test_metrics_all_candidates": {
+      "logistic_regression": {
+        "accuracy": 0.7352185089974294,
+        "f1_macro": 0.6889832728357164,
+        "critical_recall": 0.806282722513089
+      },
+      "decision_tree": {
+        "accuracy": 0.6645244215938303,
+        "f1_macro": 0.6237723399780882,
+        "critical_recall": 0.675392670157068
+      },
+      "random_forest": {
+        "accuracy": 0.7583547557840618,
+        "f1_macro": 0.6962621880840155,
+        "critical_recall": 0.8324607329842932
+      },
+      "knn": {
+        "accuracy": 0.7017994858611826,
+        "f1_macro": 0.5736641913296184,
+        "critical_recall": 0.8429319371727748
+      }
+    },
+    "test_metrics": {
+      "accuracy": 0.7583547557840618,
+      "precision_macro": 0.6952011314684838,
+      "recall_macro": 0.6995417569452347,
+      "f1_macro": 0.6962621880840155,
+      "critical_recall": 0.8324607329842932,
+      "per_class": {
+        "low": {
+          "precision": 0.8918918918918919,
+          "recall": 0.8813056379821959,
+          "f1": 0.8865671641791045,
+          "support": 337
+        },
+        "medium": {
+          "precision": 0.5328467153284672,
+          "recall": 0.503448275862069,
+          "f1": 0.5177304964539007,
+          "support": 145
+        },
+        "high": {
+          "precision": 0.49193548387096775,
+          "recall": 0.580952380952381,
+          "f1": 0.5327510917030568,
+          "support": 105
+        },
+        "critical": {
+          "precision": 0.8641304347826086,
+          "recall": 0.8324607329842932,
+          "f1": 0.848,
+          "support": 191
+        }
+      },
+      "confusion_matrix": [
+        [
+          297,
+          39,
+          1,
+          0
+        ],
+        [
+          32,
+          73,
+          36,
+          4
+        ],
+        [
+          4,
+          19,
+          61,
+          21
+        ],
+        [
+          0,
+          6,
+          26,
+          159
+        ]
+      ]
+    },
+    "n_train": 3108,
+    "n_test": 778,
+    "class_distribution": {
+      "low": 1682,
+      "medium": 723,
+      "high": 528,
+      "critical": 953
+    },
+    "features": [
+      "age",
+      "heart_rate",
+      "systolic_blood_pressure",
+      "oxygen_saturation",
+      "temperature_celsius",
+      "respiratory_rate",
+      "respiratory_rate_missing",
+      "symptom_chest_pain",
+      "symptom_shortness_of_breath",
+      "symptom_abdominal_pain",
+      "symptom_fever",
+      "symptom_moderate_fever",
+      "symptom_count"
+    ],
+    "label_cuts": [
+      3.5,
+      5.5,
+      7.5
+    ],
+    "feature_importances": {
+      "oxygen_saturation": 0.2658,
+      "systolic_blood_pressure": 0.1924,
+      "heart_rate": 0.1606,
+      "temperature_celsius": 0.1002,
+      "respiratory_rate": 0.0926,
+      "age": 0.0769,
+      "symptom_count": 0.0328,
+      "symptom_shortness_of_breath": 0.0228,
+      "symptom_fever": 0.0162,
+      "respiratory_rate_missing": 0.0139,
+      "symptom_chest_pain": 0.0126,
+      "symptom_abdominal_pain": 0.0075,
+      "symptom_moderate_fever": 0.0057
+    }
+  },
+  "dl": {
+    "name": "gru_vitals",
+    "architecture": "GRU(hidden=16) -> dense softmax(4), NumPy",
+    "sequence_length": 8,
+    "features": [
+      "heart_rate",
+      "systolic_blood_pressure",
+      "oxygen_saturation",
+      "temperature_celsius",
+      "minutes_since_previous"
+    ],
+    "label": "risk projected 60 min after the last reading",
+    "label_cuts": [
+      2.5,
+      4.5,
+      6.5
+    ],
+    "epochs_run": 21,
+    "best_val_loss": 0.7144647809897425,
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 1.2150152072139688,
+        "val_loss": 1.0268782449049807,
+        "val_accuracy": 0.665
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.9261761378742311,
+        "val_loss": 0.8785272866331368,
+        "val_accuracy": 0.6683333333333333
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.8033830936589293,
+        "val_loss": 0.7966239800067503,
+        "val_accuracy": 0.7083333333333334
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.7576300072765929,
+        "val_loss": 0.753866364626846,
+        "val_accuracy": 0.7266666666666667
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.7178311021560894,
+        "val_loss": 0.7577709721690177,
+        "val_accuracy": 0.71
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.7113865896221865,
+        "val_loss": 0.7245723747491036,
+        "val_accuracy": 0.7116666666666667
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.6913238298245578,
+        "val_loss": 0.7335078522793785,
+        "val_accuracy": 0.71
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.6970748197510749,
+        "val_loss": 0.7547316478586703,
+        "val_accuracy": 0.6933333333333334
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.6794334081507494,
+        "val_loss": 0.727494589051005,
+        "val_accuracy": 0.72
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.6681183129863275,
+        "val_loss": 0.7275664693208341,
+        "val_accuracy": 0.7283333333333334
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.6553451571737855,
+        "val_loss": 0.7144647809897425,
+        "val_accuracy": 0.7266666666666667
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.6521890303625725,
+        "val_loss": 0.7367153064063952,
+        "val_accuracy": 0.71
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.6683207906679617,
+        "val_loss": 0.7617422538364008,
+        "val_accuracy": 0.7216666666666667
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.6599075659920133,
+        "val_loss": 0.739976934820136,
+        "val_accuracy": 0.7033333333333334
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.6452293607801077,
+        "val_loss": 0.7340860168360256,
+        "val_accuracy": 0.72
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.6315288472918552,
+        "val_loss": 0.7876489794185753,
+        "val_accuracy": 0.735
+      },
+      {
+        "epoch": 17,
+        "train_loss": 0.6378111509719101,
+        "val_loss": 0.7258052683514516,
+        "val_accuracy": 0.7433333333333333
+      },
+      {
+        "epoch": 18,
+        "train_loss": 0.626651195248046,
+        "val_loss": 0.7280829811856658,
+        "val_accuracy": 0.7383333333333333
+      },
+      {
+        "epoch": 19,
+        "train_loss": 0.6348985468819293,
+        "val_loss": 0.7534728439718923,
+        "val_accuracy": 0.71
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.617263164140307,
+        "val_loss": 0.7394926704575929,
+        "val_accuracy": 0.7416666666666667
+      },
+      {
+        "epoch": 21,
+        "train_loss": 0.6110801256949591,
+        "val_loss": 0.7322249085317543,
+        "val_accuracy": 0.7183333333333334
+      }
+    ],
+    "test_metrics": {
+      "accuracy": 0.73,
+      "precision_macro": 0.6635551410368825,
+      "recall_macro": 0.6761790317342371,
+      "f1_macro": 0.6621681522093897,
+      "critical_recall": 0.7841409691629956,
+      "per_class": {
+        "low": {
+          "precision": 0.9184782608695652,
+          "recall": 0.8047619047619048,
+          "f1": 0.8578680203045685,
+          "support": 210
+        },
+        "medium": {
+          "precision": 0.42105263157894735,
+          "recall": 0.5783132530120482,
+          "f1": 0.4873096446700508,
+          "support": 83
+        },
+        "high": {
+          "precision": 0.40186915887850466,
+          "recall": 0.5375,
+          "f1": 0.45989304812834225,
+          "support": 80
+        },
+        "critical": {
+          "precision": 0.9128205128205128,
+          "recall": 0.7841409691629956,
+          "f1": 0.8436018957345972,
+          "support": 227
+        }
+      },
+      "confusion_matrix": [
+        [
+          169,
+          37,
+          4,
+          0
+        ],
+        [
+          15,
+          48,
+          17,
+          3
+        ],
+        [
+          0,
+          23,
+          43,
+          14
+        ],
+        [
+          0,
+          6,
+          43,
+          178
+        ]
+      ]
+    },
+    "baseline_last_reading_rf": {
+      "accuracy": 0.62,
+      "precision_macro": 0.5265012222320691,
+      "recall_macro": 0.5240073494102274,
+      "f1_macro": 0.5236885238300576,
+      "critical_recall": 0.7312775330396476,
+      "per_class": {
+        "low": {
+          "precision": 0.8072916666666666,
+          "recall": 0.7380952380952381,
+          "f1": 0.7711442786069652,
+          "support": 210
+        },
+        "medium": {
+          "precision": 0.26373626373626374,
+          "recall": 0.2891566265060241,
+          "f1": 0.27586206896551724,
+          "support": 83
+        },
+        "high": {
+          "precision": 0.27,
+          "recall": 0.3375,
+          "f1": 0.3,
+          "support": 80
+        },
+        "critical": {
+          "precision": 0.7649769585253456,
+          "recall": 0.7312775330396476,
+          "f1": 0.7477477477477478,
+          "support": 227
+        }
+      },
+      "confusion_matrix": [
+        [
+          155,
+          31,
+          18,
+          6
+        ],
+        [
+          24,
+          24,
+          17,
+          18
+        ],
+        [
+          8,
+          18,
+          27,
+          27
+        ],
+        [
+          5,
+          18,
+          38,
+          166
+        ]
+      ]
+    },
+    "accuracy_by_trajectory": {
+      "deteriorating": {
+        "n": 168,
+        "gru_accuracy": 0.7321428571428571,
+        "last_reading_rf_accuracy": 0.5952380952380952
+      },
+      "improving": {
+        "n": 114,
+        "gru_accuracy": 0.7543859649122807,
+        "last_reading_rf_accuracy": 0.45614035087719296
+      },
+      "stable": {
+        "n": 232,
+        "gru_accuracy": 0.6853448275862069,
+        "last_reading_rf_accuracy": 0.6982758620689655
+      },
+      "sudden": {
+        "n": 86,
+        "gru_accuracy": 0.813953488372093,
+        "last_reading_rf_accuracy": 0.6744186046511628
+      }
+    },
+    "n_train": 2800,
+    "n_val": 600,
+    "n_test": 600,
+    "class_distribution": {
+      "low": 1401,
+      "medium": 550,
+      "high": 535,
+      "critical": 1514
+    }
+  },
+  "disclaimer": "Synthetic educational data; not a medical device."
+}

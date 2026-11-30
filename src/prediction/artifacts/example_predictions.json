@@ -1,0 +1,227 @@
+{
+  "description": "RiskPrediction objects produced by prediction.RiskPredictor (generated_at uses a fixed demo clock). Educational simulation only.",
+  "examples": [
+    {
+      "situation": "hospital_scenario.json at 09:00",
+      "patients": [
+        {
+          "patient_id": "P1",
+          "readings": 5,
+          "predictions": [
+            {
+              "patient_id": "P1",
+              "source": "ml",
+              "risk_level": "critical",
+              "probability": 0.9872,
+              "model_name": "random_forest",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00"
+            },
+            {
+              "patient_id": "P1",
+              "source": "dl",
+              "risk_level": "critical",
+              "probability": 0.9981,
+              "model_name": "gru_vitals",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000001"
+            }
+          ],
+          "kb_facts": [
+            "ML_Risk(P1,critical,0.99)",
+            "DL_Risk(P1,critical,1.00)"
+          ]
+        },
+        {
+          "patient_id": "P2",
+          "readings": 5,
+          "predictions": [
+            {
+              "patient_id": "P2",
+              "source": "ml",
+              "risk_level": "low",
+              "probability": 0.672,
+              "model_name": "random_forest",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000002"
+            },
+            {
+              "patient_id": "P2",
+              "source": "dl",
+              "risk_level": "low",
+              "probability": 0.7331,
+              "model_name": "gru_vitals",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000003"
+            }
+          ],
+          "kb_facts": [
+            "ML_Risk(P2,low,0.67)",
+            "DL_Risk(P2,low,0.73)"
+          ]
+        },
+        {
+          "patient_id": "P3",
+          "readings": 5,
+          "predictions": [
+            {
+              "patient_id": "P3",
+              "source": "ml",
+              "risk_level": "low",
+              "probability": 0.9486,
+              "model_name": "random_forest",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000004"
+            },
+            {
+              "patient_id": "P3",
+              "source": "dl",
+              "risk_level": "low",
+              "probability": 0.9864,
+              "model_name": "gru_vitals",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000005"
+            }
+          ],
+          "kb_facts": [
+            "ML_Risk(P3,low,0.95)",
+            "DL_Risk(P3,low,0.99)"
+          ]
+        }
+      ]
+    },
+    {
+      "situation": "after EVT-1-P4-ARRIVES (single reading)",
+      "patients": [
+        {
+          "patient_id": "P4",
+          "readings": 1,
+          "predictions": [
+            {
+              "patient_id": "P4",
+              "source": "ml",
+              "risk_level": "critical",
+              "probability": 0.9905,
+              "model_name": "random_forest",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000006"
+            },
+            {
+              "patient_id": "P4",
+              "source": "dl",
+              "risk_level": "critical",
+              "probability": 0.9594,
+              "model_name": "gru_vitals",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000007"
+            }
+          ],
+          "kb_facts": [
+            "ML_Risk(P4,critical,0.99)",
+            "DL_Risk(P4,critical,0.96)"
+          ]
+        }
+      ]
+    },
+    {
+      "situation": "no physiological reading -> no prediction",
+      "patients": [
+        {
+          "patient_id": "P9",
+          "readings": 0,
+          "predictions": [],
+          "kb_facts": []
+        }
+      ]
+    },
+    {
+      "situation": "same newest reading, different trends",
+      "patients": [
+        {
+          "patient_id": "PX_deteriorating",
+          "readings": 5,
+          "predictions": [
+            {
+              "patient_id": "PX_deteriorating",
+              "source": "ml",
+              "risk_level": "high",
+              "probability": 0.3997,
+              "model_name": "random_forest",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000008"
+            },
+            {
+              "patient_id": "PX_deteriorating",
+              "source": "dl",
+              "risk_level": "critical",
+              "probability": 0.9563,
+              "model_name": "gru_vitals",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000009"
+            }
+          ],
+          "kb_facts": [
+            "ML_Risk(PX_deteriorating,high,0.40)",
+            "DL_Risk(PX_deteriorating,critical,0.96)"
+          ]
+        },
+        {
+          "patient_id": "PX_stable",
+          "readings": 5,
+          "predictions": [
+            {
+              "patient_id": "PX_stable",
+              "source": "ml",
+              "risk_level": "high",
+              "probability": 0.3997,
+              "model_name": "random_forest",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000010"
+            },
+            {
+              "patient_id": "PX_stable",
+              "source": "dl",
+              "risk_level": "medium",
+              "probability": 0.4736,
+              "model_name": "gru_vitals",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000011"
+            }
+          ],
+          "kb_facts": [
+            "ML_Risk(PX_stable,high,0.40)",
+            "DL_Risk(PX_stable,medium,0.47)"
+          ]
+        },
+        {
+          "patient_id": "PX_improving",
+          "readings": 5,
+          "predictions": [
+            {
+              "patient_id": "PX_improving",
+              "source": "ml",
+              "risk_level": "high",
+              "probability": 0.3997,
+              "model_name": "random_forest",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000012"
+            },
+            {
+              "patient_id": "PX_improving",
+              "source": "dl",
+              "risk_level": "low",
+              "probability": 0.6997,
+              "model_name": "gru_vitals",
+              "model_version": "1.0.0",
+              "generated_at": "2026-01-01T09:00:00.000013"
+            }
+          ],
+          "kb_facts": [
+            "ML_Risk(PX_improving,high,0.40)",
+            "DL_Risk(PX_improving,low,0.70)"
+          ]
+        }
+      ]
+    }
+  ]
+}
