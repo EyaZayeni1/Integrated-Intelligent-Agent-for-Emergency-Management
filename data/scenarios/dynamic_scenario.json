@@ -1,0 +1,52 @@
+{
+  "description": "Dynamic case replayed on top of hospital_scenario.json: a critical patient P4 arrives, ICU1 becomes unavailable, P1's vitals worsen. Simulation data only.",
+  "base_scenario": "hospital_scenario.json",
+  "events": [
+    {
+      "event_id": "EVT-1-P4-ARRIVES",
+      "type": "patient_added",
+      "timestamp": "2026-01-01T09:15:00",
+      "entity_id": "P4",
+      "source": "interface",
+      "payload": {
+        "id": "P4",
+        "age": 81,
+        "symptoms": ["chest_pain", "shortness_of_breath"],
+        "status": "waiting",
+        "physiological_history": [
+          {
+            "timestamp": "2026-01-01T09:10:00",
+            "heart_rate": 142,
+            "systolic_blood_pressure": 76,
+            "oxygen_saturation": 82.0,
+            "temperature_celsius": 38.9
+          }
+        ]
+      }
+    },
+    {
+      "event_id": "EVT-2-ICU1-UNAVAILABLE",
+      "type": "resource_unavailable",
+      "timestamp": "2026-01-01T09:20:00",
+      "entity_id": "ICU1",
+      "source": "interface",
+      "payload": {"reason": "equipment_failure"}
+    },
+    {
+      "event_id": "EVT-3-P1-WORSENS",
+      "type": "patient_updated",
+      "timestamp": "2026-01-01T09:30:00",
+      "entity_id": "P1",
+      "source": "interface",
+      "payload": {
+        "measurement": {
+          "timestamp": "2026-01-01T09:30:00",
+          "heart_rate": 138,
+          "systolic_blood_pressure": 80,
+          "oxygen_saturation": 85.0,
+          "temperature_celsius": 39.3
+        }
+      }
+    }
+  ]
+}

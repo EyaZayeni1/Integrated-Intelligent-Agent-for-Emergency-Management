@@ -1,0 +1,214 @@
+{
+  "state_id": "ED-SIM-001",
+  "revision": 1,
+  "timestamp": "2026-01-01T09:00:00",
+  "patients": [
+    {
+      "id": "P1",
+      "age": 72,
+      "sex": null,
+      "symptoms": [
+        "chest_pain",
+        "shortness_of_breath"
+      ],
+      "physiological_history": [
+        {
+          "timestamp": "2026-01-01T08:00:00",
+          "heart_rate": 105,
+          "systolic_blood_pressure": 110,
+          "oxygen_saturation": 95.0,
+          "temperature_celsius": 38.2,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T08:15:00",
+          "heart_rate": 112,
+          "systolic_blood_pressure": 105,
+          "oxygen_saturation": 93.0,
+          "temperature_celsius": 38.4,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T08:30:00",
+          "heart_rate": 118,
+          "systolic_blood_pressure": 98,
+          "oxygen_saturation": 91.0,
+          "temperature_celsius": 38.6,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T08:45:00",
+          "heart_rate": 125,
+          "systolic_blood_pressure": 90,
+          "oxygen_saturation": 89.0,
+          "temperature_celsius": 38.8,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T09:00:00",
+          "heart_rate": 132,
+          "systolic_blood_pressure": 84,
+          "oxygen_saturation": 87.0,
+          "temperature_celsius": 39.0,
+          "respiratory_rate": null
+        }
+      ],
+      "status": "waiting",
+      "assigned_staff_ids": [],
+      "assigned_resource_ids": []
+    },
+    {
+      "id": "P2",
+      "age": 45,
+      "sex": null,
+      "symptoms": [
+        "fever"
+      ],
+      "physiological_history": [
+        {
+          "timestamp": "2026-01-01T08:00:00",
+          "heart_rate": 88,
+          "systolic_blood_pressure": 124,
+          "oxygen_saturation": 97.0,
+          "temperature_celsius": 38.1,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T08:15:00",
+          "heart_rate": 90,
+          "systolic_blood_pressure": 122,
+          "oxygen_saturation": 97.0,
+          "temperature_celsius": 38.2,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T08:30:00",
+          "heart_rate": 89,
+          "systolic_blood_pressure": 125,
+          "oxygen_saturation": 96.0,
+          "temperature_celsius": 38.3,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T08:45:00",
+          "heart_rate": 91,
+          "systolic_blood_pressure": 123,
+          "oxygen_saturation": 97.0,
+          "temperature_celsius": 38.2,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T09:00:00",
+          "heart_rate": 90,
+          "systolic_blood_pressure": 124,
+          "oxygen_saturation": 97.0,
+          "temperature_celsius": 38.2,
+          "respiratory_rate": null
+        }
+      ],
+      "status": "waiting",
+      "assigned_staff_ids": [],
+      "assigned_resource_ids": []
+    },
+    {
+      "id": "P3",
+      "age": 30,
+      "sex": null,
+      "symptoms": [
+        "abdominal_pain"
+      ],
+      "physiological_history": [
+        {
+          "timestamp": "2026-01-01T08:00:00",
+          "heart_rate": 82,
+          "systolic_blood_pressure": 121,
+          "oxygen_saturation": 98.0,
+          "temperature_celsius": 37.0,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T08:15:00",
+          "heart_rate": 80,
+          "systolic_blood_pressure": 120,
+          "oxygen_saturation": 99.0,
+          "temperature_celsius": 36.9,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T08:30:00",
+          "heart_rate": 81,
+          "systolic_blood_pressure": 122,
+          "oxygen_saturation": 98.0,
+          "temperature_celsius": 37.1,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T08:45:00",
+          "heart_rate": 79,
+          "systolic_blood_pressure": 119,
+          "oxygen_saturation": 98.0,
+          "temperature_celsius": 37.0,
+          "respiratory_rate": null
+        },
+        {
+          "timestamp": "2026-01-01T09:00:00",
+          "heart_rate": 80,
+          "systolic_blood_pressure": 120,
+          "oxygen_saturation": 99.0,
+          "temperature_celsius": 37.0,
+          "respiratory_rate": null
+        }
+      ],
+      "status": "waiting",
+      "assigned_staff_ids": [],
+      "assigned_resource_ids": []
+    }
+  ],
+  "staff": [
+    {
+      "id": "D1",
+      "name": "Dr. Cardio",
+      "role": "doctor",
+      "specialty": "cardiology",
+      "available": true,
+      "assigned_patient_ids": []
+    },
+    {
+      "id": "D2",
+      "name": "Dr. General",
+      "role": "doctor",
+      "specialty": "general",
+      "available": true,
+      "assigned_patient_ids": []
+    }
+  ],
+  "resources": [
+    {
+      "id": "ICU1",
+      "type": "icu_bed",
+      "available": true,
+      "compatible_patient_ids": []
+    },
+    {
+      "id": "EB1",
+      "type": "emergency_bed",
+      "available": true,
+      "compatible_patient_ids": []
+    },
+    {
+      "id": "EB2",
+      "type": "emergency_bed",
+      "available": true,
+      "compatible_patient_ids": []
+    }
+  ],
+  "objectives": [
+    "prioritize_critical",
+    "avoid_resource_conflicts",
+    "minimize_waiting_time"
+  ],
+  "constraints": {
+    "max_patients_per_doctor": 2,
+    "max_patients_per_bed": 1
+  }
+}
