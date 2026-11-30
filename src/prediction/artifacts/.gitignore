@@ -1,0 +1,3 @@
+# The scikit-learn pickle is ~7 MB and tied to one scikit-learn version.
+# RiskPredictor refits the same model from the seed in metadata.json instead.
+*.joblib
