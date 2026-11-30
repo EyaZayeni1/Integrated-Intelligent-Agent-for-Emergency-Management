@@ -1,0 +1,33 @@
+{
+  "state_id": "ED-SIM-001",
+  "revision": 1,
+  "patients": [
+    {
+      "id": "P1",
+      "age": 72,
+      "symptoms": ["chest_pain", "shortness_of_breath"],
+      "status": "waiting"
+    }
+  ],
+  "staff": [
+    {
+      "id": "D1",
+      "name": "Dr. Cardio",
+      "role": "doctor",
+      "specialty": "cardiology",
+      "available": true
+    }
+  ],
+  "resources": [
+    {
+      "id": "ICU1",
+      "type": "icu_bed",
+      "available": true
+    },
+    {
+      "id": "BED1",
+      "type": "emergency_bed",
+      "available": true
+    }
+  ]
+}
