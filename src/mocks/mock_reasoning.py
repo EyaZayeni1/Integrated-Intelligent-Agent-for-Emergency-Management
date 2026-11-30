@@ -1,8 +1,8 @@
-from ..shared.results import ModuleResult, ResultStatus
-from ..shared.schemas.environment import EnvironmentState
-from ..shared.schemas.inference import Fact, InferenceStep, LogicalInferenceResult
-from ..shared.schemas.prediction import RiskPrediction
-from ..shared.schemas.patient import RiskLevel
+from shared.results import ModuleResult, ResultStatus
+from shared.schemas.environment import EnvironmentState
+from shared.schemas.inference import Fact, InferenceStep, LogicalInferenceResult
+from shared.schemas.prediction import RiskPrediction
+from shared.schemas.patient import RiskLevel
 
 
 class MockReasoning:

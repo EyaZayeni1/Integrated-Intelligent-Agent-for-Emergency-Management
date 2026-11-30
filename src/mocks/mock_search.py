@@ -1,16 +1,16 @@
 import time
 
-from ..shared.errors import ErrorCode, ModuleError
-from ..shared.results import ModuleResult, ResultStatus
-from ..shared.schemas.allocation import (
+from shared.errors import ErrorCode, ModuleError
+from shared.results import ModuleResult, ResultStatus
+from shared.schemas.allocation import (
     AllocationResult,
     ResourceAssignment,
     ResourceAllocation,
     SearchStatistics,
     SearchStrategy,
 )
-from ..shared.schemas.environment import EnvironmentState
-from ..shared.schemas.inference import LogicalInferenceResult
+from shared.schemas.environment import EnvironmentState
+from shared.schemas.inference import LogicalInferenceResult
 
 
 class MockAllocator:

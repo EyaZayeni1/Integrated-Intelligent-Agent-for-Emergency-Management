@@ -19,7 +19,7 @@ emergency-ai-agent
 or:
 
 ```powershell
-python -m emergency_agent.app.cli
+python -m app.cli
 ```
 
 ## Tests

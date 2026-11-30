@@ -1,8 +1,8 @@
 from datetime import datetime
 
-from emergency_agent.shared.schemas.patient import Patient
-from emergency_agent.shared.schemas.events import EnvironmentEvent, EnvironmentEventType
-from emergency_agent.shared.schemas.resource import HospitalResource, ResourceType
+from shared.schemas.patient import Patient
+from shared.schemas.events import EnvironmentEvent, EnvironmentEventType
+from shared.schemas.resource import HospitalResource, ResourceType
 
 
 def test_patient_schema_defaults() -> None:

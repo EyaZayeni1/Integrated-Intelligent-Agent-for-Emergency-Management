@@ -1,8 +1,8 @@
 from datetime import datetime
 
-from emergency_agent.app.composition import create_demo_agent
-from emergency_agent.shared.errors import ErrorCode
-from emergency_agent.shared.schemas.events import EnvironmentEvent, EnvironmentEventType
+from app.composition import create_demo_agent
+from shared.errors import ErrorCode
+from shared.schemas.events import EnvironmentEvent, EnvironmentEventType
 
 
 def test_initial_decision_cycle() -> None:

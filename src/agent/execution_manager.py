@@ -1,5 +1,5 @@
-from ..shared.schemas.execution import ExecutionResult, ExecutionStatus
-from ..shared.schemas.planning import ActionPlan
+from shared.schemas.execution import ExecutionResult, ExecutionStatus
+from shared.schemas.planning import ActionPlan
 
 
 class ExecutionManager:

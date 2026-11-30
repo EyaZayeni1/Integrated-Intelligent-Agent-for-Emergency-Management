@@ -1,12 +1,12 @@
 from datetime import datetime
 
-from ..shared.errors import ErrorCode, ModuleError
-from ..shared.results import ModuleResult, ResultStatus
-from ..shared.schemas.environment import EnvironmentState
-from ..shared.schemas.events import EnvironmentEvent, EnvironmentEventType
-from ..shared.schemas.patient import Patient
-from ..shared.schemas.resource import HospitalResource, ResourceType
-from ..shared.schemas.staff import MedicalStaff, StaffSpecialty
+from shared.errors import ErrorCode, ModuleError
+from shared.results import ModuleResult, ResultStatus
+from shared.schemas.environment import EnvironmentState
+from shared.schemas.events import EnvironmentEvent, EnvironmentEventType
+from shared.schemas.patient import Patient
+from shared.schemas.resource import HospitalResource, ResourceType
+from shared.schemas.staff import MedicalStaff, StaffSpecialty
 
 
 class MockEnvironment:

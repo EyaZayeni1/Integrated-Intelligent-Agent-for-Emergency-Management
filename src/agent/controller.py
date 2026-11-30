@@ -1,17 +1,17 @@
 from dataclasses import dataclass
 
-from ..shared.contracts.allocation_port import ResourceAllocationPort
-from ..shared.contracts.environment_port import EnvironmentPort
-from ..shared.contracts.planning_port import PlanningPort
-from ..shared.contracts.prediction_port import RiskPredictionPort
-from ..shared.contracts.reasoning_port import ReasoningPort
-from ..shared.results import ModuleResult, ResultStatus
-from ..shared.schemas.allocation import AllocationResult
-from ..shared.schemas.events import EnvironmentEvent
-from ..shared.schemas.execution import ExecutionResult
-from ..shared.schemas.inference import LogicalInferenceResult
-from ..shared.schemas.planning import ActionPlan
-from ..shared.schemas.prediction import RiskPrediction
+from shared.contracts.allocation_port import ResourceAllocationPort
+from shared.contracts.environment_port import EnvironmentPort
+from shared.contracts.planning_port import PlanningPort
+from shared.contracts.prediction_port import RiskPredictionPort
+from shared.contracts.reasoning_port import ReasoningPort
+from shared.results import ModuleResult, ResultStatus
+from shared.schemas.allocation import AllocationResult
+from shared.schemas.events import EnvironmentEvent
+from shared.schemas.execution import ExecutionResult
+from shared.schemas.inference import LogicalInferenceResult
+from shared.schemas.planning import ActionPlan
+from shared.schemas.prediction import RiskPrediction
 from .belief_state import BeliefState
 from .execution_manager import ExecutionManager
 from .monitor import EnvironmentMonitor

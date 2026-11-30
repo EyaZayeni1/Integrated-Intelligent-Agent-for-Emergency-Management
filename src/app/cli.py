@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from ..shared.schemas.events import EnvironmentEvent, EnvironmentEventType
+from shared.schemas.events import EnvironmentEvent, EnvironmentEventType
 from .composition import create_demo_agent
 
 

@@ -1,7 +1,7 @@
 from datetime import datetime
 
-from ..shared.schemas.patient import Patient, RiskLevel
-from ..shared.schemas.prediction import PredictionSource, RiskPrediction
+from shared.schemas.patient import Patient, RiskLevel
+from shared.schemas.prediction import PredictionSource, RiskPrediction
 
 
 class MockRiskPredictor:

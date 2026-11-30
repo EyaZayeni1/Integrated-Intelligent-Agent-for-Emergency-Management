@@ -1,7 +1,7 @@
-from ..shared.schemas.allocation import ResourceAllocation
-from ..shared.schemas.inference import LogicalInferenceResult
-from ..shared.schemas.planning import ActionPlan
-from ..shared.schemas.prediction import RiskPrediction
+from shared.schemas.allocation import ResourceAllocation
+from shared.schemas.inference import LogicalInferenceResult
+from shared.schemas.planning import ActionPlan
+from shared.schemas.prediction import RiskPrediction
 
 
 class BeliefState:

@@ -1,6 +1,6 @@
-from ..shared.schemas.environment import EnvironmentState
-from ..shared.schemas.planning import ActionPlan
-from ..shared.schemas.allocation import ResourceAllocation
+from shared.schemas.environment import EnvironmentState
+from shared.schemas.planning import ActionPlan
+from shared.schemas.allocation import ResourceAllocation
 
 
 class EnvironmentMonitor:
