@@ -1,14 +1,15 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from shared.contracts.allocation_port import ResourceAllocationPort
 from shared.contracts.environment_port import EnvironmentPort
 from shared.contracts.planning_port import PlanningPort
 from shared.contracts.prediction_port import RiskPredictionPort
 from shared.contracts.reasoning_port import ReasoningPort
+from shared.errors import ErrorCode, ModuleError
 from shared.results import ModuleResult, ResultStatus
 from shared.schemas.allocation import AllocationResult
 from shared.schemas.events import EnvironmentEvent
-from shared.schemas.execution import ExecutionResult
+from shared.schemas.execution import ExecutionResult, ExecutionStatus
 from shared.schemas.inference import LogicalInferenceResult
 from shared.schemas.planning import ActionPlan
 from shared.schemas.prediction import RiskPrediction
@@ -27,11 +28,7 @@ class AgentResponse:
     execution: ExecutionResult | None
     replanned: bool
     message: str
-    errors: list = None
-
-    def __post_init__(self) -> None:
-        if self.errors is None:
-            self.errors = []
+    errors: list[ModuleError] = field(default_factory=list)
 
 
 class AgentController:
@@ -70,24 +67,53 @@ class AgentController:
                 errors=event_result.errors,
             )
 
-        replanned = self.beliefs.plan is not None
+        replanned = self.beliefs.inference is not None
+        self.execution.cancel_pending()
         return self._decide(replanned=replanned)
 
     def execute_next_action(self) -> ExecutionResult:
-        if self.beliefs.plan is None:
+        plan = self.execution.pending_plan
+        if plan is None:
             raise RuntimeError("No plan is available.")
-        return self.execution.execute_next(self.beliefs.plan)
+        snapshot = self.environment.get_snapshot()
+        validation = self.planner.validate_plan(snapshot, plan)
+        if (
+            validation.status != ResultStatus.OK
+            or validation.data is None
+            or not validation.data.valid
+        ):
+            self.execution.cancel_pending()
+            self.beliefs.plan = None
+            return ExecutionResult(
+                plan_id=plan.plan_id,
+                action_id=plan.actions[0].action_id if plan.actions else None,
+                status=ExecutionStatus.INVALIDATED,
+                state_revision=snapshot.revision,
+                errors=validation.errors
+                or [
+                    ModuleError(
+                        code=ErrorCode.STALE_STATE,
+                        message="The remaining plan is no longer valid for the current environment.",
+                    )
+                ],
+            )
+        result = self.execution.execute_next(self.environment)
+        self.beliefs.plan = self.execution.pending_plan
+        return result
 
     def _decide(self, replanned: bool) -> AgentResponse:
         snapshot = self.environment.get_snapshot()
 
         predictions: list[RiskPrediction] = []
         for patient in snapshot.patients:
-            if patient.status.value == "waiting":
+            if patient.status.value not in {"transferred", "discharged"}:
                 predictions.extend(self.prediction.predict_all(patient))
         self.beliefs.predictions = predictions
 
-        inference_result = self.reasoning.rebuild(snapshot, predictions)
+        reasoning_snapshot = snapshot.model_copy(deep=True)
+        for patient in reasoning_snapshot.patients:
+            patient.physiological_history = patient.physiological_history[-1:]
+        inference_result = self.reasoning.rebuild(reasoning_snapshot, predictions)
         if inference_result.status != ResultStatus.OK or inference_result.data is None:
             return AgentResponse(
                 snapshot_revision=snapshot.revision,
@@ -112,6 +138,7 @@ class AgentController:
         if allocation_result.status != ResultStatus.OK or allocation_result.data is None:
             self.beliefs.allocation = None
             self.beliefs.plan = None
+            self.execution.cancel_pending()
             return AgentResponse(
                 snapshot_revision=snapshot.revision,
                 predictions=predictions,
@@ -150,6 +177,8 @@ class AgentController:
         self.beliefs.allocation = allocation
         plan_result = self.planner.generate_plan(snapshot, allocation, inference)
         if plan_result.status != ResultStatus.OK or plan_result.data is None:
+            self.beliefs.plan = None
+            self.execution.cancel_pending()
             return AgentResponse(
                 snapshot_revision=snapshot.revision,
                 predictions=predictions,
@@ -169,6 +198,8 @@ class AgentController:
             or validation_result.data is None
             or not validation_result.data.valid
         ):
+            self.beliefs.plan = None
+            self.execution.cancel_pending()
             return AgentResponse(
                 snapshot_revision=snapshot.revision,
                 predictions=predictions,
@@ -182,7 +213,8 @@ class AgentController:
             )
 
         self.beliefs.plan = plan
-        execution = self.execution.start(plan)
+        execution = self.execution.start(plan, self.environment)
+        self.beliefs.plan = self.execution.pending_plan
         if replanned or plan_invalid:
             replanned = True
 

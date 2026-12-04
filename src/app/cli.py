@@ -1,87 +1,171 @@
 from datetime import datetime
+from pathlib import Path
 
+from environment.io import load_environment
+from environment.state import Environment
 from shared.schemas.events import EnvironmentEvent, EnvironmentEventType
+from shared.schemas.patient import PhysiologicalMeasurement
+
 from .composition import create_demo_agent
 
 
-def print_response(title: str, response) -> None:
-    print(f"\n== {title} ==")
-    print(f"Revision: {response.snapshot_revision}")
-    print(f"Message: {response.message}")
+TRACE_PATH = Path(__file__).resolve().parents[2] / "logs" / "dynamic_scenarios.log"
+
+
+def format_response(title: str, response) -> str:
+    lines = [
+        f"== {title} ==",
+        f"Revision: {response.snapshot_revision}",
+        f"Message: {response.message}",
+        f"Replanned: {response.replanned}",
+    ]
 
     if response.predictions:
-        print("Predictions:")
+        lines.append("Predictions:")
         for prediction in response.predictions:
-            print(
+            lines.append(
                 f"  {prediction.patient_id}: "
                 f"{prediction.source.value.upper()}={prediction.risk_level.value} "
                 f"({prediction.probability:.2f})"
             )
 
     if response.inference:
-        print("Conclusions:")
+        lines.append("Conclusions:")
         for conclusion in response.inference.conclusions:
-            print(
+            lines.append(
                 f"  {conclusion.predicate}("
                 f"{', '.join(conclusion.arguments)})"
             )
 
     if response.allocation and response.allocation.allocation:
-        allocation = response.allocation.allocation
-        print("Allocation:")
-        for assignment in allocation.assignments:
-            print(
+        lines.append("Allocation:")
+        for assignment in response.allocation.allocation.assignments:
+            lines.append(
                 f"  {assignment.patient_id}: "
                 f"{assignment.requirement} "
                 f"(doctor={assignment.staff_id}, resource={assignment.resource_id})"
             )
 
     if response.plan:
-        print("Plan:")
+        lines.append("Plan:")
         for action in response.plan.actions:
-            print(f"  {action.action_id}: {action.action_type}")
+            lines.append(f"  {action.action_id}: {action.action_type}")
 
     if response.execution:
-        print(
+        lines.append(
             f"Execution: {response.execution.status.value}"
             f" ({response.execution.action_id or 'complete'})"
         )
 
     if response.errors:
-        print("Errors:")
+        lines.append("Errors:")
         for error in response.errors:
-            print(f"  {error.code.value}: {error.message}")
+            lines.append(f"  {error.code.value}: {error.message}")
+
+    return "\n".join(lines)
 
 
-def main() -> None:
-    print("Integrated Emergency AI Agent - Educational Demonstration")
-    agent = create_demo_agent()
+def _deterioration_environment() -> Environment:
+    snapshot = load_environment().get_snapshot()
+    patient = next(patient for patient in snapshot.patients if patient.id == "P1")
+    patient.physiological_history = [
+        PhysiologicalMeasurement(
+            timestamp=datetime(2026, 1, 1, 9, 0),
+            heart_rate=80,
+            systolic_blood_pressure=120,
+            oxygen_saturation=99.0,
+            temperature_celsius=37.0,
+        )
+    ]
+    return Environment(snapshot)
 
-    initial = agent.run_cycle()
-    print_response("Initial patient P1 decision", initial)
 
-    query = agent.reasoning.query("RequiresICU(P1)")
-    print("\n== Resolution query: RequiresICU(P1) ==")
+def run_dynamic_scenarios(trace_path: Path = TRACE_PATH) -> str:
+    lines = ["Integrated Emergency AI Agent - Dynamic Demonstration"]
+
+    bed_agent = create_demo_agent()
+    initial = bed_agent.run_cycle()
+    lines.append(format_response("ICU bed lost - initial decision", initial))
+
+    query = bed_agent.reasoning.query("RequiresICU(P1)")
+    lines.append("\n== Resolution query: RequiresICU(P1) ==")
     if query.data is not None:
-        print(f"Proved: {query.data.satisfied}")
-        for step in query.data.trace:
-            print(f"  {step.operation}: {step.details}")
+        lines.append(f"Proved: {query.data.satisfied}")
+        lines.extend(
+            f"  {step.operation}: {step.details}"
+            for step in query.data.trace
+        )
     else:
-        print(f"Query status: {query.status.value}")
-        for error in query.errors:
-            print(f"  {error.code.value}: {error.message}")
+        lines.append(f"Query status: {query.status.value}")
+        lines.extend(
+            f"  {error.code.value}: {error.message}"
+            for error in query.errors
+        )
 
     bed_event = EnvironmentEvent(
         event_id="EVT-ICU-UNAVAILABLE",
         type=EnvironmentEventType.RESOURCE_UNAVAILABLE,
-        timestamp=datetime.now(),
+        timestamp=datetime(2026, 1, 1, 9, 20),
         entity_id="ICU1",
         payload={"reason": "simulated_unavailable"},
-        source="cli",
+        source="interface",
     )
-    adapted = agent.process_event(bed_event)
-    print_response("Dynamic environment - ICU1 unavailable", adapted)
-    print(f"\nReplanned: {adapted.replanned}")
+    lines.append(f"\nEvent: {bed_event.model_dump_json()}")
+    bed_response = bed_agent.process_event(bed_event)
+    lines.append(format_response("ICU bed lost - replanning", bed_response))
+    lines.append(f"Replanned: {bed_response.replanned}")
+
+    deterioration_agent = create_demo_agent(_deterioration_environment())
+    stable = deterioration_agent.run_cycle()
+    lines.append(
+        "\n" + format_response("Patient deterioration - before event", stable)
+    )
+
+    deterioration_event = EnvironmentEvent(
+        event_id="EVT-P1-WORSENS",
+        type=EnvironmentEventType.PATIENT_UPDATED,
+        timestamp=datetime(2026, 1, 1, 9, 30),
+        entity_id="P1",
+        payload={
+            "measurement": {
+                "timestamp": datetime(2026, 1, 1, 9, 30),
+                "heart_rate": 138,
+                "systolic_blood_pressure": 80,
+                "oxygen_saturation": 85.0,
+                "temperature_celsius": 39.3,
+            }
+        },
+        source="interface",
+    )
+    lines.append(f"\nEvent: {deterioration_event.model_dump_json()}")
+    deteriorated = deterioration_agent.process_event(deterioration_event)
+    lines.append(format_response("Patient deterioration - replanning", deteriorated))
+
+    if deterioration_agent.execution.pending_plan is not None:
+        next_execution = deterioration_agent.execute_next_action()
+        lines.append(
+            "Next action execution: "
+            f"{next_execution.status.value} ({next_execution.action_id or 'complete'})"
+        )
+        for error in next_execution.errors:
+            lines.append(f"  {error.code.value}: {error.message}")
+
+    final_patient = deterioration_agent.environment.get_snapshot().patients
+    patient_p1 = next(patient for patient in final_patient if patient.id == "P1")
+    lines.append(
+        f"Final P1 assignments: staff={patient_p1.assigned_staff_ids}, "
+        f"resources={patient_p1.assigned_resource_ids}"
+    )
+
+    trace = "\n".join(lines) + "\n"
+    trace_path.parent.mkdir(parents=True, exist_ok=True)
+    trace_path.write_text(trace, encoding="utf-8")
+    return trace
+
+
+def main() -> None:
+    print(run_dynamic_scenarios())
+    print(f"Trace saved to: {TRACE_PATH}")
 
 
 if __name__ == "__main__":

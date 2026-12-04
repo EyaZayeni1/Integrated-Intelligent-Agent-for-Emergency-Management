@@ -29,20 +29,35 @@ class MockAllocator:
             for resource in snapshot.resources
             if resource.type.value == "icu_bed" and resource.available
         ]
-        emergency_beds = [
-            resource
-            for resource in snapshot.resources
-            if resource.type.value == "emergency_bed" and resource.available
-        ]
-
         critical_patients = {
             fact.arguments[0]
             for fact in inference.conclusions
             if fact.predicate == "CriticalRisk"
         }
+        patients = {patient.id: patient for patient in snapshot.patients}
+        staff_by_id = {staff.id: staff for staff in snapshot.staff}
+        resources_by_id = {resource.id: resource for resource in snapshot.resources}
+        unallocated_critical: list[str] = []
 
         for patient_id in sorted(critical_patients):
-            if doctors:
+            patient = patients.get(patient_id)
+            if patient is None:
+                unallocated_critical.append(patient_id)
+                continue
+
+            already_has_icu = any(
+                resource_id in resources_by_id
+                and resources_by_id[resource_id].type.value == "icu_bed"
+                for resource_id in patient.assigned_resource_ids
+            )
+            if already_has_icu:
+                continue
+
+            already_has_staff = any(
+                staff_id in staff_by_id and staff_by_id[staff_id].role == "doctor"
+                for staff_id in patient.assigned_staff_ids
+            )
+            if not already_has_staff and doctors:
                 doctor = doctors.pop(0)
                 assignments.append(
                     ResourceAssignment(
@@ -60,20 +75,20 @@ class MockAllocator:
                         requirement="icu",
                     )
                 )
-
-        if critical_patients and not icu_beds and not emergency_beds:
-            pass
+            else:
+                unallocated_critical.append(patient_id)
 
         elapsed = (time.perf_counter() - start) * 1000
-        if critical_patients and not any(
-            assignment.requirement == "icu" for assignment in assignments
-        ):
+        if unallocated_critical:
             return ModuleResult(
                 status=ResultStatus.ERROR,
                 errors=[
                     ModuleError(
                         code=ErrorCode.NO_FEASIBLE_ALLOCATION,
-                        message="No available ICU bed satisfies the critical requirement.",
+                        message=(
+                            "No available ICU bed satisfies the critical requirement "
+                            f"for: {', '.join(sorted(unallocated_critical))}."
+                        ),
                     )
                 ],
             )

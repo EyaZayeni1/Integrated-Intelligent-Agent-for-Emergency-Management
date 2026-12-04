@@ -1,0 +1,117 @@
+Integrated Emergency AI Agent - Dynamic Demonstration
+== ICU bed lost - initial decision ==
+Revision: 1
+Message: Decision cycle completed.
+Replanned: False
+Predictions:
+  P1: ML=critical (0.99)
+  P1: DL=critical (1.00)
+  P2: ML=low (0.67)
+  P2: DL=low (0.73)
+  P3: ML=low (0.95)
+  P3: DL=low (0.99)
+Conclusions:
+  CriticalRisk(P1)
+  HighRisk(P1)
+  RequiresEmergencyBed(P2)
+  RequiresEmergencyBed(P3)
+  RequiresGeneralDoctor(P2)
+  RequiresGeneralDoctor(P3)
+  RequiresICU(P1)
+  RequiresSpecialist(P1, cardiology)
+  RequiresUrgentEvaluation(P1)
+Allocation:
+  P1: cardiologist (doctor=D1, resource=None)
+  P1: icu (doctor=None, resource=ICU1)
+Plan:
+  A1: AssignDoctor
+  A2: ReserveICUBed
+Execution: running (A1)
+
+== Resolution query: RequiresICU(P1) ==
+Proved: True
+  negation_as_failure: NOT CriticalRisk(P2) holds: no proof
+  negation_as_failure: NOT CriticalRisk(P3) holds: no proof
+  negation_as_failure: NOT RequiresSpecialist(P2, cardiology) holds: no proof
+  negation_as_failure: NOT RequiresSpecialist(P3, cardiology) holds: no proof
+  resolve: parents C61 and C40, unifier {}, resolvent empty clause
+
+Event: {"event_id":"EVT-ICU-UNAVAILABLE","type":"resource_unavailable","timestamp":"2026-01-01T09:20:00","entity_id":"ICU1","payload":{"reason":"simulated_unavailable"},"source":"interface"}
+== ICU bed lost - replanning ==
+Revision: 3
+Message: No feasible resource allocation.
+Replanned: True
+Predictions:
+  P1: ML=critical (0.99)
+  P1: DL=critical (1.00)
+  P2: ML=low (0.67)
+  P2: DL=low (0.73)
+  P3: ML=low (0.95)
+  P3: DL=low (0.99)
+Conclusions:
+  CriticalRisk(P1)
+  HighRisk(P1)
+  RequiresEmergencyBed(P2)
+  RequiresEmergencyBed(P3)
+  RequiresGeneralDoctor(P2)
+  RequiresGeneralDoctor(P3)
+  RequiresICU(P1)
+  RequiresSpecialist(P1, cardiology)
+  RequiresUrgentEvaluation(P1)
+Errors:
+  NO_FEASIBLE_ALLOCATION: No available ICU bed satisfies the critical requirement for: P1.
+Replanned: True
+
+== Patient deterioration - before event ==
+Revision: 1
+Message: Decision cycle completed.
+Replanned: False
+Predictions:
+  P1: ML=low (0.72)
+  P1: DL=low (0.66)
+  P2: ML=low (0.67)
+  P2: DL=low (0.73)
+  P3: ML=low (0.95)
+  P3: DL=low (0.99)
+Conclusions:
+  RequiresEmergencyBed(P1)
+  RequiresEmergencyBed(P2)
+  RequiresEmergencyBed(P3)
+  RequiresGeneralDoctor(P1)
+  RequiresGeneralDoctor(P2)
+  RequiresGeneralDoctor(P3)
+Allocation:
+Plan:
+Execution: completed (complete)
+
+Event: {"event_id":"EVT-P1-WORSENS","type":"patient_updated","timestamp":"2026-01-01T09:30:00","entity_id":"P1","payload":{"measurement":{"timestamp":"2026-01-01T09:30:00","heart_rate":138,"systolic_blood_pressure":80,"oxygen_saturation":85.0,"temperature_celsius":39.3}},"source":"interface"}
+== Patient deterioration - replanning ==
+Revision: 2
+Message: Decision cycle completed.
+Replanned: True
+Predictions:
+  P1: ML=critical (0.99)
+  P1: DL=critical (0.97)
+  P2: ML=low (0.67)
+  P2: DL=low (0.73)
+  P3: ML=low (0.95)
+  P3: DL=low (0.99)
+Conclusions:
+  CriticalRisk(P1)
+  HighRisk(P1)
+  RequiresEmergencyBed(P2)
+  RequiresEmergencyBed(P3)
+  RequiresGeneralDoctor(P2)
+  RequiresGeneralDoctor(P3)
+  RequiresICU(P1)
+  RequiresSpecialist(P1, cardiology)
+  RequiresUrgentEvaluation(P1)
+Allocation:
+  P1: cardiologist (doctor=D1, resource=None)
+  P1: icu (doctor=None, resource=ICU1)
+Plan:
+  A1: AssignDoctor
+  A2: ReserveICUBed
+Execution: running (A1)
+Next action execution: completed (A2)
+Final P1 assignments: staff=['D1'], resources=['ICU1']
