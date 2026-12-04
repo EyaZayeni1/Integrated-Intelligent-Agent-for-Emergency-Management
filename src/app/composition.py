@@ -1,7 +1,7 @@
 from agent.controller import AgentController
 from environment.io import load_environment
-from mocks.mock_planning import MockPlanner
 from mocks.mock_search import MockAllocator
+from planning import PlanningService
 from prediction import RiskPredictor
 from reasoning.service import ReasoningService
 
@@ -12,5 +12,5 @@ def create_demo_agent() -> AgentController:
         reasoning=ReasoningService(),
         prediction=RiskPredictor(),
         allocator=MockAllocator(),
-        planner=MockPlanner(),
+        planner=PlanningService(),
     )

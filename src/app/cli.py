@@ -60,6 +60,17 @@ def main() -> None:
     initial = agent.run_cycle()
     print_response("Initial patient P1 decision", initial)
 
+    query = agent.reasoning.query("RequiresICU(P1)")
+    print("\n== Resolution query: RequiresICU(P1) ==")
+    if query.data is not None:
+        print(f"Proved: {query.data.satisfied}")
+        for step in query.data.trace:
+            print(f"  {step.operation}: {step.details}")
+    else:
+        print(f"Query status: {query.status.value}")
+        for error in query.errors:
+            print(f"  {error.code.value}: {error.message}")
+
     bed_event = EnvironmentEvent(
         event_id="EVT-ICU-UNAVAILABLE",
         type=EnvironmentEventType.RESOURCE_UNAVAILABLE,
