@@ -17,15 +17,24 @@ dependencies = [
 test = [
     "pytest>=8",
 ]
+web = [
+    "fastapi>=0.115.2,<1",
+    "uvicorn>=0.29,<1",
+]
 
 [project.scripts]
 emergency-ai-agent = "app.cli:main"
+emergency-ai-agent-web = "app.api:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
 
 [tool.setuptools.package-data]
 prediction = ["artifacts/*.json", "artifacts/*.npz", "artifacts/*.md"]
+
+[tool.setuptools.data-files]
+"share/emergency-ai-agent/frontend" = ["frontend/index.html"]
+"share/emergency-ai-agent/frontend/assets" = ["frontend/assets/*.js", "frontend/assets/*.css"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -34,4 +43,3 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
-

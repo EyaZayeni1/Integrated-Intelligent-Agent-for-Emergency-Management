@@ -1,8 +1,9 @@
 # Emergency AI Agent
 
 Educational simulation of an integrated intelligent agent for emergency-hospital
-resource management. The project has no API, database, web UI, Streamlit UI,
-LLM, or external generative-AI dependency.
+resource management. The CLI works independently. An optional local HTTP API
+and Canvas-based visual simulation are available; no database, Streamlit, LLM,
+or external generative-AI dependency is used.
 
 ## Install
 
@@ -21,6 +22,20 @@ or:
 ```powershell
 python -m app.cli
 ```
+
+## Optional visual simulation
+
+Install the optional web dependencies and start the local server:
+
+```powershell
+python -m pip install -e ".[web]"
+emergency-ai-agent-web
+```
+
+Open <http://127.0.0.1:8000>. The UI is educational only and not a medical
+tool. It displays the backend's decisions and labels the M4 resource allocator
+as provisional (mock). The web/API dependencies are not needed for the CLI or
+the normal test suite. See [`frontend/README.md`](frontend/README.md) for notes.
 
 ## Tests
 
@@ -41,4 +56,3 @@ Members 1-5 implement their assigned package independently:
 During integration they implement only the interfaces in
 `shared/contracts/`. Shared domain types are under `shared/schemas/`.
 Temporary implementations used by the demo belong in `mocks/`.
-
