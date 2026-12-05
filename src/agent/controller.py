@@ -143,7 +143,7 @@ class AgentController:
                 snapshot_revision=snapshot.revision,
                 predictions=predictions,
                 inference=inference,
-                allocation=None,
+                allocation=allocation_result.data,
                 plan=None,
                 execution=None,
                 replanned=replanned,

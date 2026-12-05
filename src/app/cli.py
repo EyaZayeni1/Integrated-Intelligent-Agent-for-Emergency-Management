@@ -37,14 +37,18 @@ def format_response(title: str, response) -> str:
                 f"{', '.join(conclusion.arguments)})"
             )
 
-    if response.allocation and response.allocation.allocation:
-        lines.append("Allocation:")
-        for assignment in response.allocation.allocation.assignments:
-            lines.append(
-                f"  {assignment.patient_id}: "
-                f"{assignment.requirement} "
-                f"(doctor={assignment.staff_id}, resource={assignment.resource_id})"
-            )
+    if response.allocation:
+        if response.allocation.allocation:
+            lines.append("Allocation:")
+            for assignment in response.allocation.allocation.assignments:
+                lines.append(
+                    f"  {assignment.patient_id}: "
+                    f"{assignment.requirement} "
+                    f"(doctor={assignment.staff_id}, resource={assignment.resource_id})"
+                )
+        if response.allocation.trace:
+            lines.append("Allocation trace:")
+            lines.extend(f"  {entry}" for entry in response.allocation.trace)
 
     if response.plan:
         lines.append("Plan:")
@@ -120,6 +124,12 @@ def run_dynamic_scenarios(trace_path: Path = TRACE_PATH) -> str:
     lines.append(
         "\n" + format_response("Patient deterioration - before event", stable)
     )
+    while deterioration_agent.execution.pending_plan is not None:
+        execution = deterioration_agent.execute_next_action()
+        lines.append(
+            "Initial plan continuation: "
+            f"{execution.status.value} ({execution.action_id or 'complete'})"
+        )
 
     deterioration_event = EnvironmentEvent(
         event_id="EVT-P1-WORSENS",

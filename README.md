@@ -22,6 +22,11 @@ or:
 python -m app.cli
 ```
 
+The demo uses M4's `AllocationService(scope="all")` to consider every
+patient with an inferred need. Limited beds can still leave non-critical
+requirements deferred. Transfers from an already occupied bed are not
+implemented and are reported as blocked rather than simulated as successful.
+
 ## Tests
 
 ```powershell
@@ -41,4 +46,3 @@ Members 1-5 implement their assigned package independently:
 During integration they implement only the interfaces in
 `shared/contracts/`. Shared domain types are under `shared/schemas/`.
 Temporary implementations used by the demo belong in `mocks/`.
-

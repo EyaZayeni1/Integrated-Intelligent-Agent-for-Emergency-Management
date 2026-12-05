@@ -2,7 +2,7 @@
 
 import pytest
 
-import app.composition as composition
+from app.composition import create_demo_agent
 from environment.io import load_environment
 from planning import PlanningService
 from prediction import RiskPredictor
@@ -40,20 +40,17 @@ def test_full_pipeline_allocation_is_accepted_by_the_planner():
     assert validation.data.valid
 
 
-@pytest.fixture
-def agent_with_m4(monkeypatch):
-    monkeypatch.setattr(composition, "MockAllocator", lambda: AllocationService())
-
-
 @pytest.mark.parametrize("name", [
     "test_initial_decision_cycle",
     "test_icu_unavailable_triggers_replanning",
     "test_executed_actions_update_environment_and_continue_remaining_plan",
     "test_patient_deterioration_triggers_prediction_replanning_and_execution",
 ])
-def test_m6_dynamic_demo_passes_unchanged_with_allocation_service(agent_with_m4, name):
+def test_m6_dynamic_demo_passes_with_allocation_service(name):
     getattr(m6, name)()
 
 
-def test_fixture_really_swaps_the_mock(agent_with_m4):
-    assert isinstance(composition.create_demo_agent().allocator, AllocationService)
+def test_composition_uses_m4_allocator_by_default():
+    allocator = create_demo_agent().allocator
+    assert isinstance(allocator, AllocationService)
+    assert allocator.scope == "all"

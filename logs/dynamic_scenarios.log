@@ -21,11 +21,31 @@ Conclusions:
   RequiresSpecialist(P1, cardiology)
   RequiresUrgentEvaluation(P1)
 Allocation:
-  P1: cardiologist (doctor=D1, resource=None)
-  P1: icu (doctor=None, resource=ICU1)
+  P1: RequiresSpecialist(P1,cardiology) (doctor=D1, resource=None)
+  P1: RequiresICU(P1) (doctor=None, resource=ICU1)
+  P2: RequiresGeneralDoctor(P2) (doctor=D2, resource=None)
+  P2: RequiresEmergencyBed(P2) (doctor=None, resource=EB1)
+  P3: RequiresGeneralDoctor(P3) (doctor=D2, resource=None)
+  P3: RequiresEmergencyBed(P3) (doctor=None, resource=EB2)
+Allocation trace:
+  Snapshot revision 1.
+  Free capacity: D1=2, D2=2, EB1=1, EB2=1, ICU1=1.
+  Requirement 0: RequiresSpecialist(P1,cardiology) [doctor, priority=critical].
+  Requirement 1: RequiresICU(P1) [bed, priority=critical].
+  Requirement 2: RequiresGeneralDoctor(P2) [doctor, priority=normal].
+  Requirement 3: RequiresEmergencyBed(P2) [bed, priority=normal].
+  Requirement 4: RequiresGeneralDoctor(P3) [doctor, priority=normal].
+  Requirement 5: RequiresEmergencyBed(P3) [bed, priority=normal].
+  a_star: 6 requirement(s) to decide.
+  a_star: goal reached, cost=6.50, explored=8, generated=20.
+  Validation: every assignment respects availability and capacity.
 Plan:
   A1: AssignDoctor
   A2: ReserveICUBed
+  A3: AssignDoctor
+  A4: AssignEmergencyBed
+  A5: AssignDoctor
+  A6: AssignEmergencyBed
 Execution: running (A1)
 
 == Resolution query: RequiresICU(P1) ==
@@ -58,8 +78,26 @@ Conclusions:
   RequiresICU(P1)
   RequiresSpecialist(P1, cardiology)
   RequiresUrgentEvaluation(P1)
+Allocation:
+  P2: RequiresGeneralDoctor(P2) (doctor=D2, resource=None)
+  P2: RequiresEmergencyBed(P2) (doctor=None, resource=EB1)
+  P3: RequiresGeneralDoctor(P3) (doctor=D2, resource=None)
+  P3: RequiresEmergencyBed(P3) (doctor=None, resource=EB2)
+Allocation trace:
+  Snapshot revision 3.
+  Already satisfied: RequiresSpecialist(P1,cardiology): already followed by D1.
+  Free capacity: D1=1, D2=2, EB1=1, EB2=1, ICU1=0.
+  Requirement 0: RequiresICU(P1) [bed, priority=critical].
+  Requirement 1: RequiresGeneralDoctor(P2) [doctor, priority=normal].
+  Requirement 2: RequiresEmergencyBed(P2) [bed, priority=normal].
+  Requirement 3: RequiresGeneralDoctor(P3) [doctor, priority=normal].
+  Requirement 4: RequiresEmergencyBed(P3) [bed, priority=normal].
+  a_star: 5 requirement(s) to decide.
+  a_star: goal reached, cost=104.50, explored=7, generated=16.
+  Validation: every assignment respects availability and capacity.
+  Unmet: RequiresICU(P1) (critical).
 Errors:
-  NO_FEASIBLE_ALLOCATION: No available ICU bed satisfies the critical requirement for: P1.
+  NO_FEASIBLE_ALLOCATION: No available resource satisfies the critical requirement(s): RequiresICU(P1).
 Replanned: True
 
 == Patient deterioration - before event ==
@@ -81,13 +119,40 @@ Conclusions:
   RequiresGeneralDoctor(P2)
   RequiresGeneralDoctor(P3)
 Allocation:
+  P1: RequiresGeneralDoctor(P1) (doctor=D2, resource=None)
+  P1: RequiresEmergencyBed(P1) (doctor=None, resource=EB1)
+  P2: RequiresGeneralDoctor(P2) (doctor=D1, resource=None)
+  P2: RequiresEmergencyBed(P2) (doctor=None, resource=EB2)
+  P3: RequiresGeneralDoctor(P3) (doctor=D2, resource=None)
+Allocation trace:
+  Snapshot revision 1.
+  Free capacity: D1=2, D2=2, EB1=1, EB2=1, ICU1=1.
+  Requirement 0: RequiresGeneralDoctor(P1) [doctor, priority=normal].
+  Requirement 1: RequiresEmergencyBed(P1) [bed, priority=normal].
+  Requirement 2: RequiresGeneralDoctor(P2) [doctor, priority=normal].
+  Requirement 3: RequiresEmergencyBed(P2) [bed, priority=normal].
+  Requirement 4: RequiresGeneralDoctor(P3) [doctor, priority=normal].
+  Requirement 5: RequiresEmergencyBed(P3) [bed, priority=normal].
+  a_star: 6 requirement(s) to decide.
+  a_star: goal reached, cost=23.50, explored=17, generated=39.
+  Validation: every assignment respects availability and capacity.
+  Unmet: RequiresEmergencyBed(P3) (normal).
 Plan:
-Execution: completed (complete)
+  A1: AssignDoctor
+  A2: AssignEmergencyBed
+  A3: AssignDoctor
+  A4: AssignEmergencyBed
+  A5: AssignDoctor
+Execution: running (A1)
+Initial plan continuation: running (A2)
+Initial plan continuation: running (A3)
+Initial plan continuation: running (A4)
+Initial plan continuation: completed (A5)
 
 Event: {"event_id":"EVT-P1-WORSENS","type":"patient_updated","timestamp":"2026-01-01T09:30:00","entity_id":"P1","payload":{"measurement":{"timestamp":"2026-01-01T09:30:00","heart_rate":138,"systolic_blood_pressure":80,"oxygen_saturation":85.0,"temperature_celsius":39.3}},"source":"interface"}
 == Patient deterioration - replanning ==
-Revision: 2
-Message: Decision cycle completed.
+Revision: 7
+Message: No feasible resource allocation.
 Replanned: True
 Predictions:
   P1: ML=critical (0.99)
@@ -99,19 +164,20 @@ Predictions:
 Conclusions:
   CriticalRisk(P1)
   HighRisk(P1)
-  RequiresEmergencyBed(P2)
-  RequiresEmergencyBed(P3)
-  RequiresGeneralDoctor(P2)
-  RequiresGeneralDoctor(P3)
   RequiresICU(P1)
   RequiresSpecialist(P1, cardiology)
   RequiresUrgentEvaluation(P1)
 Allocation:
-  P1: cardiologist (doctor=D1, resource=None)
-  P1: icu (doctor=None, resource=ICU1)
-Plan:
-  A1: AssignDoctor
-  A2: ReserveICUBed
-Execution: running (A1)
-Next action execution: completed (A2)
-Final P1 assignments: staff=['D1'], resources=['ICU1']
+  P1: RequiresSpecialist(P1,cardiology) (doctor=D1, resource=None)
+Allocation trace:
+  Snapshot revision 7.
+  Blocked: RequiresICU(P1): P1 already occupies EB1; it must be released before a new bed is reserved.
+  Free capacity: D1=1, D2=0, EB1=0, EB2=0, ICU1=1.
+  Requirement 0: RequiresSpecialist(P1,cardiology) [doctor, priority=critical].
+  a_star: 1 requirement(s) to decide.
+  a_star: goal reached, cost=1.50, explored=2, generated=3.
+  Validation: every assignment respects availability and capacity.
+  Unmet: RequiresICU(P1) (critical).
+Errors:
+  NO_FEASIBLE_ALLOCATION: No available resource satisfies the critical requirement(s): RequiresICU(P1).
+Final P1 assignments: staff=['D2'], resources=['EB1']
