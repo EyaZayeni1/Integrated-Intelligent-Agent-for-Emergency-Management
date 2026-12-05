@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f2f7f5">
+    <title>Urgences — simulation IA</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">SIMULATION ÉDUCATIVE · PAS UN OUTIL MÉDICAL</p>
+        <h1>Urgences <span>en action</span></h1>
+      </div>
+      <div class="topbar-badges">
+        <span class="live-dot" id="connection-indicator"></span>
+        <span id="connection-label">Connexion au moteur…</span>
+        <span class="allocator-tag">Allocateur provisoire · M4 mock</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="game-panel" aria-label="Simulation de l'hôpital">
+        <div class="game-toolbar">
+          <div class="legend">
+            <span><i class="legend-dot available"></i>Disponible</span>
+            <span><i class="legend-dot occupied"></i>Occupé</span>
+            <span><i class="legend-dot treatment"></i>En traitement</span>
+            <span><i class="legend-dot critical"></i>Critique</span>
+          </div>
+          <div class="speed-control">
+            <label for="speed">Vitesse <strong id="speed-value">1×</strong></label>
+            <input id="speed" type="range" min="0.25" max="3" step="0.25" value="1">
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="hospital" aria-label="Vue de dessus de la salle d'urgence"></canvas>
+          <div class="agent-bubble" id="agent-bubble" aria-live="polite">
+            <span class="bubble-avatar">✦</span>
+            <span id="agent-message">Démarre la simulation pour observer les décisions réelles de l’agent.</span>
+          </div>
+          <div class="scene-tooltip" id="scene-tooltip" role="tooltip" hidden></div>
+          <div class="invalidated-banner" id="invalidated-banner" hidden>
+            Plan invalidé · recalcul de l’agent
+          </div>
+        </div>
+        <div class="game-controls">
+          <button class="button primary" id="start">▶ Démarrer</button>
+          <button class="button" id="pause">Ⅱ Pause</button>
+          <button class="button" id="resume">▶ Reprendre</button>
+          <button class="button" id="reset">↺ Réinitialiser</button>
+          <button class="button event-button" id="icu-scenario">⚡ Scénario critique → ICU</button>
+          <label class="auto-control"><input id="auto-events" type="checkbox"> Imprévus auto</label>
+        </div>
+      </section>
+
+      <aside class="side-panel">
+        <section class="card agent-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">CENTRE DE DÉCISION</p>
+              <h2>Cycle de l’agent</h2>
+            </div>
+            <span class="cycle-indicator" id="cycle-status">EN ATTENTE</span>
+          </div>
+          <div class="stage-list" id="stage-list">
+            <div class="stage"><span>1</span>Observation</div>
+            <div class="stage"><span>2</span>Prédiction & raisonnement</div>
+            <div class="stage"><span>3</span>Allocation & planification</div>
+            <div class="stage"><span>4</span>Exécution simulée</div>
+          </div>
+          <div class="current-action">
+            <span class="eyebrow">PROCHAINE ACTION</span>
+            <strong id="current-action">Aucune action en attente</strong>
+          </div>
+          <details class="trace-details">
+            <summary>Détails de la trace backend</summary>
+            <ol id="inference-trace"></ol>
+          </details>
+          <div class="stats-grid">
+            <div><strong id="patient-count">0</strong><span>Patients</span></div>
+            <div><strong id="resource-count">0</strong><span>Ressources libres</span></div>
+            <div><strong id="risk-count">0</strong><span>Risques élevés</span></div>
+          </div>
+        </section>
+
+        <section class="card details-card" id="details-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">ÉTAT RÉEL</p>
+              <h2>Détails</h2>
+            </div>
+          </div>
+          <div id="entity-details" class="entity-details">
+            Sélectionne un patient, un membre du personnel ou un équipement.
+          </div>
+        </section>
+
+        <section class="card event-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">ENVIRONNEMENT DYNAMIQUE</p>
+              <h2>Créer un imprévu</h2>
+            </div>
+          </div>
+          <div class="event-buttons">
+            <button class="button event-button" data-event="random_patient">＋ Patient aléatoire</button>
+            <button class="button event-button" data-event="patient">＋ Patient critique</button>
+            <button class="button event-button" data-event="deteriorate">↗ Détérioration patient</button>
+            <button class="button event-button" data-event="icu_unavailable">⚠ Lit ICU indisponible</button>
+            <button class="button event-button" data-event="doctor_unavailable">⚠ Médecin indisponible</button>
+            <button class="button event-button" data-event="resource_released">↻ Libérer une ressource</button>
+          </div>
+          <p class="control-hint">Chaque événement est envoyé au backend et validé par les schémas partagés.</p>
+        </section>
+
+        <section class="card journal-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">SORTIES DU BACKEND</p>
+              <h2>Journal de simulation</h2>
+            </div>
+            <span class="journal-count" id="journal-count">0</span>
+          </div>
+          <ol class="journal" id="journal"></ol>
+        </section>
+      </aside>
+    </main>
+    <script type="module" src="/assets/app.js"></script>
+  </body>
+</html>
