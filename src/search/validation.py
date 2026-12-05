@@ -73,12 +73,20 @@ def validate_allocation(
             else:
                 free[a.resource_id] -= 1
             if resource.type.value in BED_TYPES:
-                has_bed = any(
-                    resources[r].type.value in BED_TYPES
+                existing_beds = [
+                    resources[r]
                     for r in patient.assigned_resource_ids
-                    if r in resources
+                    if r in resources and resources[r].type.value in BED_TYPES
+                ]
+                is_icu_upgrade = (
+                    resource.type.value == "icu_bed"
+                    and bool(existing_beds)
+                    and all(bed.type.value == "emergency_bed" for bed in existing_beds)
                 )
-                if has_bed or a.patient_id in new_bed:
+                if (
+                    (existing_beds and not is_icu_upgrade)
+                    or a.patient_id in new_bed
+                ):
                     problems.append(f"{a.patient_id} would occupy two beds.")
                 new_bed[a.patient_id] = a.resource_id
     return problems

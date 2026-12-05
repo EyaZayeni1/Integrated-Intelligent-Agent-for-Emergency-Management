@@ -67,6 +67,24 @@ def test_two_critical_patients_one_icu_bed():
     assert "RequiresICU(P4)" in result.errors[0].message
 
 
+def test_critical_requirement_can_upgrade_assigned_emergency_bed_to_icu():
+    snap = snapshot(
+        [patient("P1", status="under_treatment", staff=("D2",), resources=("EB1",))],
+        [doctor("D1", "cardiology"), doctor("D2", patients=("P1",))],
+        [bed("ICU1", "icu_bed"), bed("EB1", available=False)],
+    )
+    result = AllocationService(scope="all").allocate(
+        snap, facts(*critical("P1"))
+    )
+
+    assert result.status is ResultStatus.OK
+    allocation = result.data.allocation
+    assert allocation.valid is True
+    assert assignments(result) == [("P1", "D1"), ("P1", "ICU1")]
+    assert not any("Blocked: RequiresICU(P1)" in line for line in result.data.trace)
+    assert validate_allocation(snap, allocation) == []
+
+
 def test_non_critical_shortage_is_ok_and_traced():
     snap = snapshot([patient("P1"), patient("P2")], [doctor("D1")], [bed("EB1")])
     result = AllocationService(scope="all").allocate(snap, facts(*stable("P1"),

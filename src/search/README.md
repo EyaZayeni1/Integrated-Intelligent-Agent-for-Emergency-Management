@@ -60,8 +60,11 @@ helpers `occupants()` and `remaining_capacity()` in `problem.py` apply M1's
 documented rules to the snapshot (same meaning as `Environment.occupants()`,
 `available_staff()` and `available_resources()`). Requirements already met
 (patient already has an ICU bed or a matching doctor) are skipped. A patient
-who already occupies another bed is reported as *blocked*: M1 allows one bed
-per patient, so a release must happen first.
+in an emergency bed who newly requires an ICU bed remains eligible for ICU
+allocation when one is available. The resulting allocation represents the
+target ICU assignment; M5 plans an explicit atomic transfer so the current bed
+is retained unless the ICU assignment can be made. Other bed-to-bed changes
+remain blocked.
 
 ## Search problem formalisation
 

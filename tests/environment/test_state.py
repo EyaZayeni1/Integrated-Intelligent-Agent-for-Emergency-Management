@@ -7,6 +7,8 @@ import pytest
 from environment.state import LOW_SYSTOLIC_BP_THRESHOLD, Environment
 from environment.validation import EnvironmentValidationError
 from reasoning.conversion import LOW_SYSTOLIC_PRESSURE_THRESHOLD
+from shared.results import ResultStatus
+from shared.schemas.events import EnvironmentEvent, EnvironmentEventType
 from shared.schemas.patient import PatientStatus
 
 from .conftest import FIXED_NOW
@@ -183,6 +185,60 @@ def test_double_assignment_is_rejected(env) -> None:
         env.assign("P1", resource_id="EB2")
     with pytest.raises(EnvironmentValidationError, match="needs a staff_id"):
         env.assign("P1")
+
+
+def test_atomic_emergency_bed_to_icu_transfer_preserves_staff_assignment(env) -> None:
+    env.assign("P1", staff_id="D2", resource_id="EB1")
+    revision = env.revision
+    result = env.apply_event(
+        EnvironmentEvent(
+            event_id="EVT-P1-ICU-TRANSFER",
+            type=EnvironmentEventType.RESOURCE_ASSIGNED,
+            timestamp=FIXED_NOW,
+            entity_id="P1",
+            payload={
+                "patient_id": "P1",
+                "resource_id": "ICU1",
+                "release_resource_id": "EB1",
+            },
+            source="agent",
+        )
+    )
+
+    assert result.status is ResultStatus.OK
+    patient = env.get_patient("P1")
+    assert patient.assigned_staff_ids == ["D2"]
+    assert patient.assigned_resource_ids == ["ICU1"]
+    assert env.get_staff("D2").assigned_patient_ids == ["P1"]
+    assert env.occupants("EB1") == []
+    assert env.occupants("ICU1") == ["P1"]
+    assert env.get_resource("EB1").available is True
+    assert env.get_resource("ICU1").available is False
+    assert patient.status == PatientStatus.UNDER_TREATMENT
+    assert result.data.revision == revision + 1
+
+
+def test_failed_atomic_bed_transfer_keeps_original_assignment(env) -> None:
+    env.assign("P1", staff_id="D2", resource_id="EB1")
+    env.set_resource_available("ICU1", False)
+    before = env.get_snapshot()
+    result = env.apply_event(
+        EnvironmentEvent(
+            event_id="EVT-P1-ICU-TRANSFER-UNAVAILABLE",
+            type=EnvironmentEventType.RESOURCE_ASSIGNED,
+            timestamp=FIXED_NOW,
+            entity_id="P1",
+            payload={
+                "patient_id": "P1",
+                "resource_id": "ICU1",
+                "release_resource_id": "EB1",
+            },
+            source="agent",
+        )
+    )
+
+    assert result.status is ResultStatus.INVALID
+    assert env.get_snapshot() == before
 
 
 def test_release_returns_patient_to_waiting_when_nothing_left(env) -> None:

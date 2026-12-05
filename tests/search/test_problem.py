@@ -58,15 +58,19 @@ def test_existing_assignments_are_not_requested_again():
     assert len(problem.already_satisfied) == 2
 
 
-def test_patient_in_another_bed_is_blocked_not_double_booked():
+def test_patient_in_emergency_bed_can_request_atomic_icu_upgrade():
     snap = snapshot(
         [patient("P1", "under_treatment", resources=["EB1"])],
         [doctor("D1", "cardiology")],
         [bed("ICU1", "icu_bed"), bed("EB1", available=False)],
     )
     problem = build_problem(snap, facts(*critical("P1")))
-    assert [r.label() for r, _ in problem.blocked] == ["RequiresICU(P1)"]
-    assert all(r.kind is RequirementKind.DOCTOR for r in problem.requirements)
+    assert problem.blocked == []
+    assert [r.label() for r in problem.requirements] == [
+        "RequiresSpecialist(P1,cardiology)",
+        "RequiresICU(P1)",
+    ]
+    assert any("atomic transition from EB1" in note for note in problem.notes)
 
 
 def test_remaining_capacity_follows_m1_rules():

@@ -6,6 +6,8 @@ Action types map one-to-one onto the state changes that Member 1 exposes:
   ``staff_id`` ("patient_id" is the patient, see environment/README.md).
 * ``ReserveICUBed`` / ``AssignEmergencyBed`` / ``AssignExaminationRoom`` /
   ``AttachVentilator`` -> ``resource_assigned`` event with a ``resource_id``.
+* ``TransferToICU`` -> one atomic ``resource_assigned`` event containing the
+  target ICU and the patient's current emergency bed to release.
 * ``ChangePatientStatus`` -> ``patient_status_changed`` event, with the target
   status written as the effect ``PatientStatus(<patient>,<status>)``.
 
@@ -34,6 +36,7 @@ ASSIGN_EXAMINATION_ROOM = "AssignExaminationRoom"
 ATTACH_VENTILATOR = "AttachVentilator"
 ASSIGN_RESOURCE = "AssignResource"
 CHANGE_PATIENT_STATUS = "ChangePatientStatus"
+TRANSFER_TO_ICU = "TransferToICU"
 
 # Resource type value -> (action type, effect predicate, reasoning requirement).
 RESOURCE_ACTIONS: dict[str, tuple[str, str, str]] = {
@@ -64,6 +67,7 @@ RESOURCE_ACTIONS: dict[str, tuple[str, str, str]] = {
 ENVIRONMENT_PRECONDITIONS = {
     "PatientWaiting",
     "PatientUnderTreatment",
+    "AssignedResource",
     "Available",
     "NotAvailable",
 }
@@ -165,6 +169,31 @@ def resource_action(
         effects=(
             atom(effect_predicate, patient_id),
             atom("NotAvailable", resource_id),
+            atom("PatientUnderTreatment", patient_id),
+        ),
+    )
+
+
+def transfer_to_icu_action(
+    patient_id: str,
+    current_bed_id: str,
+    icu_id: str,
+) -> ActionSpec:
+    """Atomically replace an occupied emergency bed with an available ICU bed."""
+    return ActionSpec(
+        action_type=TRANSFER_TO_ICU,
+        preconditions=(
+            atom("PatientUnderTreatment", patient_id),
+            atom("RequiresICU", patient_id),
+            atom("Available", icu_id),
+            atom("AssignedResource", patient_id, current_bed_id),
+        ),
+        effects=(
+            atom("PatientResourceReleased", patient_id, current_bed_id),
+            atom("PatientAssignedToICU", patient_id),
+            atom("AssignedResource", patient_id, icu_id),
+            atom("Available", current_bed_id),
+            atom("NotAvailable", icu_id),
             atom("PatientUnderTreatment", patient_id),
         ),
     )
