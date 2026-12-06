@@ -16,7 +16,7 @@
       <div class="topbar-badges">
         <span class="live-dot" id="connection-indicator"></span>
         <span id="connection-label">Connexion au moteur…</span>
-        <span class="allocator-tag">Allocateur provisoire · M4 mock</span>
+        <span class="allocator-tag" id="allocator-status">M4 · allocation de tous les besoins</span>
       </div>
     </header>
 
@@ -51,11 +51,25 @@
           <button class="button" id="resume">▶ Reprendre</button>
           <button class="button" id="reset">↺ Réinitialiser</button>
           <button class="button event-button" id="icu-scenario">⚡ Scénario critique → ICU</button>
+          <button class="button primary" id="professor-demo">🎓 Démo complète du sujet</button>
           <label class="auto-control"><input id="auto-events" type="checkbox"> Imprévus auto</label>
         </div>
       </section>
 
       <aside class="side-panel">
+        <section class="card demo-card">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">DÉMONSTRATION GUIDÉE</p>
+              <h2>Exemple end-to-end</h2>
+            </div>
+          </div>
+          <p><strong>P1</strong>, 72 ans : douleur thoracique, essoufflement, tension basse, SpO₂ 88 %.</p>
+          <p><strong>P2</strong>, 45 ans : fièvre modérée, mesures stables. <strong>P3</strong>, 30 ans : douleur abdominale, mesures stables.</p>
+          <p>Ressources : 2 médecins, 2 lits d’urgence et 1 lit ICU. La démo exécute le plan backend, rend ICU1 indisponible, puis ajoute P4 critique pour montrer le nouveau cycle M6 et le besoin non satisfait.</p>
+          <p class="control-hint">Les probabilités affichées viennent des modèles ML/DL du projet; les valeurs du sujet (0,87 / 0,91) sont des exemples, pas des résultats imposés.</p>
+        </section>
+
         <section class="card agent-card">
           <div class="card-heading">
             <div>
@@ -75,8 +89,12 @@
             <strong id="current-action">Aucune action en attente</strong>
           </div>
           <details class="trace-details">
-            <summary>Détails de la trace backend</summary>
+            <summary>Trace d’inférence backend</summary>
             <ol id="inference-trace"></ol>
+          </details>
+          <details class="trace-details">
+            <summary>Trace d’allocation M4</summary>
+            <ol id="allocation-trace"></ol>
           </details>
           <div class="stats-grid">
             <div><strong id="patient-count">0</strong><span>Patients</span></div>
@@ -109,6 +127,7 @@
             <button class="button event-button" data-event="patient">＋ Patient critique</button>
             <button class="button event-button" data-event="deteriorate">↗ Détérioration patient</button>
             <button class="button event-button" data-event="icu_unavailable">⚠ Lit ICU indisponible</button>
+            <button class="button event-button" data-event="emergency_bed_unavailable">⚠ Lit d’urgence indisponible</button>
             <button class="button event-button" data-event="doctor_unavailable">⚠ Médecin indisponible</button>
             <button class="button event-button" data-event="resource_released">↻ Libérer une ressource</button>
           </div>

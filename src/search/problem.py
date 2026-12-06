@@ -284,6 +284,19 @@ def build_problem(
             ]
             if any(b.type.value == bed_type for b in current_beds):
                 already.append(f"{fact}: already in {current_beds[0].id}.")
+            elif (
+                bed_type == ResourceType.ICU_BED.value
+                and current_beds
+                and all(
+                    bed.type.value == ResourceType.EMERGENCY_BED.value
+                    for bed in current_beds
+                )
+            ):
+                requirements.append(req)
+                notes.append(
+                    f"{pid} requires an atomic transition from "
+                    f"{', '.join(bed.id for bed in current_beds)} to an ICU bed."
+                )
             elif current_beds:
                 # One bed per patient (Member 1): a release must happen first.
                 blocked.append(

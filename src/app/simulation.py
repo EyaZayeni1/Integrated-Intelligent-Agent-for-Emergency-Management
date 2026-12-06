@@ -74,6 +74,20 @@ class SimulationSession:
                 state = load_environment(self._scenario_path).get_snapshot()
                 state.patients = []
                 self._agent = create_demo_agent(Environment(state))
+            elif scenario == "professor_demo":
+                state = load_environment(self._scenario_path).get_snapshot()
+                patients = {patient.id: patient for patient in state.patients}
+                if not {"P1", "P2"} <= patients.keys():
+                    raise ValueError("The professor demo requires patients P1 and P2.")
+                p1 = patients["P1"]
+                if not p1.physiological_history:
+                    raise ValueError("The professor demo requires P1 measurements.")
+                latest_measurement = p1.physiological_history[-1]
+                p1.physiological_history[-1] = latest_measurement.model_copy(
+                    update={"oxygen_saturation": 88.0}
+                )
+                patients["P2"].symptoms = ["moderate_fever"]
+                self._agent = create_demo_agent(Environment(state))
             else:
                 raise ValueError(f"Unknown simulation scenario: {scenario}")
             self._started = False
@@ -126,6 +140,37 @@ class SimulationSession:
 
     def add_random_patient(self) -> dict[str, Any]:
         return self._add_patient(critical=False)
+
+    def add_professor_demo_critical_patient(self) -> dict[str, Any]:
+        with self._lock:
+            state = self._agent.environment.get_snapshot()
+            if any(patient.id == "P4" for patient in state.patients):
+                raise ValueError("The professor demo patient P4 has already arrived.")
+            self._event_sequence += 1
+            now = datetime.now()
+            event = EnvironmentEvent(
+                event_id=f"UI-PROFESSOR-DEMO-PATIENT-{self._event_sequence}",
+                type=EnvironmentEventType.PATIENT_ADDED,
+                timestamp=now,
+                entity_id="P4",
+                payload={
+                    "age": 34,
+                    "symptoms": ["chest_pain", "shortness_of_breath"],
+                    "status": "waiting",
+                    "physiological_history": [
+                        {
+                            "timestamp": now,
+                            "heart_rate": 142,
+                            "systolic_blood_pressure": 76,
+                            "oxygen_saturation": 82.0,
+                            "temperature_celsius": 39.1,
+                            "respiratory_rate": 30,
+                        }
+                    ],
+                },
+                source="interface",
+            )
+            return self.send_event(event)
 
     def _add_patient(self, critical: bool) -> dict[str, Any]:
         with self._lock:
@@ -191,6 +236,22 @@ class SimulationSession:
                 event_type = EnvironmentEventType.RESOURCE_UNAVAILABLE
                 event_entity = resource_id
                 payload: dict[str, Any] = {"reason": "simulated_event"}
+            elif kind == "emergency_bed_unavailable":
+                resource = next(
+                    (
+                        item
+                        for item in state.resources
+                        if item.type.value == "emergency_bed"
+                        and item.available
+                        and (entity_id is None or item.id == entity_id)
+                    ),
+                    None,
+                )
+                if resource is None:
+                    raise ValueError("No available emergency bed can be marked unavailable.")
+                event_type = EnvironmentEventType.RESOURCE_UNAVAILABLE
+                event_entity = resource.id
+                payload = {"reason": "simulated_event"}
             elif kind == "doctor_unavailable":
                 staff_id = entity_id or self._first_staff_id(state, "doctor")
                 event_type = EnvironmentEventType.STAFF_UNAVAILABLE
@@ -260,7 +321,7 @@ class SimulationSession:
                 "started": self._started,
                 "paused": self._paused,
                 "speed": self._speed,
-                "allocator_mode": "MOCK - allocateur provisoire",
+                "allocator_mode": "M4 AllocationService · scope=all",
                 "environment": state.model_dump(mode="json"),
                 "predictions": [
                     prediction.model_dump(mode="json")
@@ -275,6 +336,11 @@ class SimulationSession:
                     response.allocation.model_dump(mode="json")
                     if response and response.allocation
                     else None
+                ),
+                "allocation_trace": (
+                    response.allocation.trace
+                    if response and response.allocation
+                    else []
                 ),
                 "plan": plan.model_dump(mode="json") if plan else None,
                 "pending_actions": (

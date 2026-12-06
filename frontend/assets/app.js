@@ -5,6 +5,7 @@ const context = canvas.getContext("2d");
 const ui = {
   connection: document.querySelector("#connection-indicator"),
   connectionLabel: document.querySelector("#connection-label"),
+  allocator: document.querySelector("#allocator-status"),
   bubble: document.querySelector("#agent-message"),
   invalidated: document.querySelector("#invalidated-banner"),
   cycle: document.querySelector("#cycle-status"),
@@ -202,7 +203,9 @@ function drawBed(resource, index, time) {
   const occupiedBy = state.environment.patients.find((patient) =>
     patient.assigned_resource_ids.includes(resource.id),
   );
-  let reservedNow = animation?.resourceId === resource.id && animation.kind === "reservation";
+  let reservedNow =
+    animation?.resourceId === resource.id &&
+    (animation.kind === "reservation" || animation.kind === "bed_assignment");
   if (
     reservedNow &&
     (animation.pausedAt ?? time) - animation.startedAt >= animation.duration
@@ -493,6 +496,20 @@ function activePosition(entityId, fallback, time) {
   };
 }
 
+function patientWaitingForIcu(patient) {
+  const needsIcu = state?.inference?.conclusions?.some(
+    (fact) =>
+      fact.predicate === "RequiresICU" &&
+      fact.arguments.includes(patient.id),
+  );
+  const assignedIcu = state?.environment?.resources?.some(
+    (resource) =>
+      resource.type === "icu_bed" &&
+      patient.assigned_resource_ids.includes(resource.id),
+  );
+  return Boolean(needsIcu && !assignedIcu);
+}
+
 function drawPatient(patient, index, time) {
   const target = patientPosition(patient, index);
   const movement = activePosition(patient.id, target, time);
@@ -545,9 +562,11 @@ function drawPatient(patient, index, time) {
   roundedRect(context, movement.x - 37, movement.y - 51, 74, 19, 8, badgeColor);
   context.fillStyle = "#fff";
   context.font = "700 9px 'Segoe UI', sans-serif";
-  const badgeText = prediction
-    ? `${prediction.risk_level.toUpperCase()} ${(prediction.probability * 100).toFixed(0)}%`
-    : "EN ATTENTE";
+  const badgeText = patientWaitingForIcu(patient)
+    ? "ATTENTE ICU"
+    : prediction
+      ? `${prediction.risk_level.toUpperCase()} ${(prediction.probability * 100).toFixed(0)}%`
+      : "EN ATTENTE";
   context.textAlign = "center";
   context.fillText(badgeText, movement.x, movement.y - 38);
   context.fillStyle = colors.ink;
@@ -711,22 +730,30 @@ function beginActionAnimation(previous, next) {
     return;
   }
 
-  if (action.resource_id && type === "transfer") {
+  if (
+    action.resource_id &&
+    (type === "reserveicubed" ||
+      type === "assignemergencybed" ||
+      type === "transfertoicu")
+  ) {
     const resource = next.environment.resources.find((item) => item.id === action.resource_id);
     if (!resource) return;
     animation = {
-      kind: "patient_transfer",
+      kind: "bed_assignment",
       entityId: patient.id,
       patientId: patient.id,
       resourceId: resource.id,
       path: animationPath(oldPatientPosition, newPatientPosition, [
-        { x: oldPatientPosition.x, y: 350 },
-        { x: 445, y: 350 },
-        { x: 465, y: 350 },
-        { x: 520, y: 350 },
+        { x: 425, y: oldPatientPosition.y },
+        { x: 438, y: oldPatientPosition.y },
+        { x: 438, y: 335 },
+        { x: 465, y: 335 },
+        { x: 515, y: 335 },
+        { x: 700, y: 335 },
+        { x: 700, y: newPatientPosition.y },
       ]),
       startedAt: performance.now(),
-      duration: 1800 / (next.speed || 1),
+      duration: 1900 / (next.speed || 1),
     };
     return;
   }
@@ -778,7 +805,10 @@ function renderEntityDetails() {
       .filter((fact) => fact.arguments.includes(id) && fact.predicate.startsWith("Requires"))
       .map((fact) => `${fact.predicate}(${fact.arguments.join(", ")})`);
     appendDetail(ui.details, "Patient", patient.id);
-    appendDetail(ui.details, "État", patient.status);
+    appendDetail(ui.details, "État backend", patient.status);
+    if (patientWaitingForIcu(patient)) {
+      appendDetail(ui.details, "Situation du lit", "En attente d’un lit ICU");
+    }
     appendDetail(ui.details, "Âge", `${patient.age} ans`);
     appendDetail(ui.details, "Symptômes", patient.symptoms.join(", "));
     appendDetail(ui.details, "Prédictions ML / DL", predictions.length
@@ -846,6 +876,23 @@ function renderInferenceTrace() {
     const item = document.createElement("li");
     item.textContent = `${step.operation} · ${step.details}`;
     ui.trace.append(item);
+  }
+}
+
+function renderAllocationTrace() {
+  const trace = document.querySelector("#allocation-trace");
+  trace.replaceChildren();
+  const entries = state?.allocation_trace ?? [];
+  if (!entries.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "Aucune trace d’allocation reçue.";
+    trace.append(empty);
+    return;
+  }
+  for (const entry of entries) {
+    const item = document.createElement("li");
+    item.textContent = entry;
+    trace.append(item);
   }
 }
 
@@ -929,6 +976,12 @@ function addJournalEntry(entry) {
     trace.textContent = step.details;
     item.append(trace);
   }
+  for (const traceLine of entry.allocation_trace ?? []) {
+    const trace = document.createElement("span");
+    trace.className = "journal-time";
+    trace.textContent = traceLine;
+    item.append(trace);
+  }
   if (entry.execution?.action_id) {
     const action = document.createElement("span");
     action.textContent = `${entry.execution.action_id} · ${entry.execution.status}`;
@@ -956,19 +1009,41 @@ function render(next) {
   state = next;
   ui.connection.classList.add("connected");
   ui.connectionLabel.textContent = "Backend connecté";
+  ui.allocator.textContent = next.allocator_mode;
   const executionStatus = next.last_execution?.status;
-  const planInvalidated = next.response?.replanned || executionStatus === "invalidated";
-  ui.invalidated.hidden = !planInvalidated;
+  const unmetCritical = next.response?.errors?.find(
+    (error) => error.code === "NO_FEASIBLE_ALLOCATION",
+  );
+  const validPartialAllocation = Boolean(
+    next.response?.replanned &&
+      next.plan?.valid &&
+      next.allocation?.allocation?.valid &&
+      unmetCritical,
+  );
+  const planInvalidated =
+    !validPartialAllocation &&
+    (executionStatus === "invalidated" ||
+      (next.response?.replanned && !next.plan?.valid));
+  const showDecisionNotice = planInvalidated || validPartialAllocation;
+  ui.invalidated.hidden = !showDecisionNotice;
+  ui.invalidated.classList.toggle("warning", validPartialAllocation);
   const invalidationReason =
     next.last_execution?.errors?.[0]?.message ??
-    next.response?.errors?.[0]?.message ??
+    unmetCritical?.message ??
     next.response?.message;
   ui.invalidated.textContent = executionStatus === "invalidated"
     ? `Plan invalidé : ${invalidationReason ?? "action interrompue"}`
-    : `Plan invalidé : ${invalidationReason ?? "recalcul de l’agent"}`;
-  ui.cycle.textContent = planInvalidated ? "REPLANIFIÉ" : next.started ? "EN COURS" : "EN ATTENTE";
+    : validPartialAllocation
+      ? `Avertissement · Allocation partielle : ${invalidationReason}`
+      : `Plan invalidé : ${invalidationReason ?? "recalcul de l’agent"}`;
+  ui.cycle.textContent = next.response?.replanned
+    ? "REPLANIFIÉ"
+    : next.started
+      ? "EN COURS"
+      : "EN ATTENTE";
   ui.cycle.classList.toggle("active", next.started && !next.paused);
   ui.cycle.classList.toggle("replanned", Boolean(planInvalidated));
+  ui.cycle.classList.toggle("warning", validPartialAllocation);
   ui.patients.textContent = String(next.environment.patients.length);
   ui.resources.textContent = String(next.environment.resources.filter((resource) => resource.available).length);
   ui.risks.textContent = String(next.predictions.filter((prediction) => riskOrder[prediction.risk_level] >= 2).length);
@@ -986,6 +1061,7 @@ function render(next) {
   });
   ui.bubble.textContent = shortAgentMessage(next);
   renderInferenceTrace();
+  renderAllocationTrace();
   renderJournal(next.journal);
 
   const lastExecution = next.last_execution;
@@ -1146,6 +1222,45 @@ document.querySelector("#icu-scenario").addEventListener("click", async () => {
     ui.bubble.textContent = interruption.response?.message ?? ui.bubble.textContent;
   } catch (error) {
     ui.bubble.textContent = error.message;
+  } finally {
+    scenarioRunning = false;
+    updateInteractionLock();
+  }
+});
+
+document.querySelector("#professor-demo").addEventListener("click", async () => {
+  if (scenarioRunning || busy) return;
+  scenarioRunning = true;
+  updateInteractionLock();
+  stopTimers();
+  paused = false;
+  animation = null;
+  selectedEntity = null;
+  lastAnimationKey = null;
+  const wait = (milliseconds) =>
+    new Promise((resolve) => setTimeout(resolve, milliseconds));
+  try {
+    render(await api.reset("professor_demo"));
+    render(await api.start());
+    while (state?.pending_actions?.length) {
+      await wait(650 / (state.speed || 1));
+      render(await api.step());
+    }
+
+    ui.bubble.textContent = "Événement environnemental : ICU1 devient indisponible. Les affectations existantes sont conservées.";
+    render(await api.trigger("icu_unavailable"));
+    await wait(900);
+
+    ui.bubble.textContent = "Arrivée de P4 : M6 met à jour la situation puis relance prédiction, raisonnement, allocation M4 et planification M5.";
+    const arrival = await api.professorDemoCriticalPatient();
+    render(arrival);
+    while (state?.pending_actions?.length) {
+      await wait(650 / (state.speed || 1));
+      render(await api.step());
+    }
+  } catch (error) {
+    ui.bubble.textContent = `La démonstration a échoué : ${error.message}`;
+    ui.connectionLabel.textContent = "Erreur backend";
   } finally {
     scenarioRunning = false;
     updateInteractionLock();

@@ -119,6 +119,36 @@ def run_dynamic_scenarios(trace_path: Path = TRACE_PATH) -> str:
     lines.append(format_response("ICU bed lost - replanning", bed_response))
     lines.append(f"Replanned: {bed_response.replanned}")
 
+    alternate_agent = create_demo_agent()
+    alternate_initial = alternate_agent.run_cycle()
+    lines.append(
+        "\n" + format_response("Emergency bed loss - initial plan", alternate_initial)
+    )
+    emergency_bed_event = EnvironmentEvent(
+        event_id="EVT-EB1-UNAVAILABLE",
+        type=EnvironmentEventType.RESOURCE_UNAVAILABLE,
+        timestamp=datetime(2026, 1, 1, 9, 10),
+        entity_id="EB1",
+        payload={"reason": "simulated_unavailable"},
+        source="interface",
+    )
+    lines.append(f"\nEvent: {emergency_bed_event.model_dump_json()}")
+    alternate_response = alternate_agent.process_event(emergency_bed_event)
+    lines.append(
+        format_response("Emergency bed loss - successful replanning", alternate_response)
+    )
+    while alternate_agent.execution.pending_plan is not None:
+        execution = alternate_agent.execute_next_action()
+        lines.append(
+            "Replanned action execution: "
+            f"{execution.status.value} ({execution.action_id or 'complete'})"
+        )
+    for patient in alternate_agent.environment.get_snapshot().patients:
+        lines.append(
+            f"Final {patient.id} assignments: staff={patient.assigned_staff_ids}, "
+            f"resources={patient.assigned_resource_ids}"
+        )
+
     deterioration_agent = create_demo_agent(_deterioration_environment())
     stable = deterioration_agent.run_cycle()
     lines.append(

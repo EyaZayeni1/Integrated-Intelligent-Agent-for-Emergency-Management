@@ -269,6 +269,7 @@ class Environment:
         staff_id: str | None = None,
         resource_id: str | None = None,
         at: datetime | None = None,
+        release_resource_id: str | None = None,
     ) -> EnvironmentState:
         """Assign a staff member and/or a resource to a patient (one revision)."""
         if staff_id is None and resource_id is None:
@@ -283,7 +284,27 @@ class Environment:
             )
 
         # 1. Check everything before changing anything.
-        staff = resource = None
+        staff = resource = current_resource = None
+        if release_resource_id is not None:
+            if resource_id is None:
+                raise EnvironmentValidationError(
+                    "A bed transfer needs both resource_id and release_resource_id.",
+                    "payload",
+                )
+            current_resource = self._resource(release_resource_id)
+            target_resource = self._resource(resource_id)
+            if (
+                release_resource_id not in patient.assigned_resource_ids
+                or current_resource.type != ResourceType.EMERGENCY_BED
+                or target_resource.type != ResourceType.ICU_BED
+                or self._bed_of(patient) != release_resource_id
+            ):
+                raise EnvironmentValidationError(
+                    "Only the patient's current emergency bed can be atomically "
+                    "replaced by an ICU bed.",
+                    "release_resource_id",
+                    ErrorCode.CONFLICT,
+                )
         if staff_id is not None:
             staff = self._staff(staff_id)
             if staff_id in patient.assigned_staff_ids:
@@ -312,7 +333,11 @@ class Environment:
                     "resource_id",
                     ErrorCode.CONFLICT,
                 )
-            if resource.type in BED_TYPES and self._bed_of(patient) is not None:
+            if (
+                resource.type in BED_TYPES
+                and self._bed_of(patient) is not None
+                and release_resource_id is None
+            ):
                 raise EnvironmentValidationError(
                     f"{patient_id} already occupies bed {self._bed_of(patient)}; "
                     "release it first.",
@@ -326,6 +351,9 @@ class Environment:
             staff.assigned_patient_ids.append(patient.id)
             self._refresh_availability(staff)
         if resource is not None:
+            if current_resource is not None:
+                patient.assigned_resource_ids.remove(current_resource.id)
+                self._refresh_availability(current_resource)
             patient.assigned_resource_ids.append(resource.id)
             self._refresh_availability(resource)
         if patient.status == PatientStatus.WAITING:
@@ -456,13 +484,21 @@ class Environment:
             elif event.type == kind.STAFF_AVAILABLE:
                 self.set_staff_available(event.entity_id, True, at)
             elif event.type in (kind.RESOURCE_ASSIGNED, kind.RESOURCE_RELEASED):
-                update = self.assign if event.type == kind.RESOURCE_ASSIGNED else self.release
-                update(
-                    payload.get("patient_id", event.entity_id),
-                    staff_id=payload.get("staff_id"),
-                    resource_id=payload.get("resource_id"),
-                    at=at,
-                )
+                if event.type == kind.RESOURCE_ASSIGNED:
+                    self.assign(
+                        payload.get("patient_id", event.entity_id),
+                        staff_id=payload.get("staff_id"),
+                        resource_id=payload.get("resource_id"),
+                        at=at,
+                        release_resource_id=payload.get("release_resource_id"),
+                    )
+                else:
+                    self.release(
+                        payload.get("patient_id", event.entity_id),
+                        staff_id=payload.get("staff_id"),
+                        resource_id=payload.get("resource_id"),
+                        at=at,
+                    )
             else:  # pragma: no cover - every enum value is handled above
                 raise EnvironmentValidationError(f"Unsupported event {event.type}.", "type")
         except EnvironmentValidationError as error:

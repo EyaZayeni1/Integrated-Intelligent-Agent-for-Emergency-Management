@@ -138,6 +138,12 @@ agent's own plan actions.
 | `staff_unavailable` / `staff_available` | staff id | `{}` |
 | `resource_assigned` / `resource_released` | patient id | `{"patient_id"?, "staff_id"?, "resource_id"?}`, at least one of staff_id/resource_id; `patient_id` defaults to entity_id |
 
+An agent ICU escalation from an occupied emergency bed uses one atomic
+`resource_assigned` event with `resource_id` (the available ICU) and
+`release_resource_id` (the patient's current emergency bed). Both resources
+are validated before either assignment changes, and existing staff assignments
+are preserved.
+
 ## Command line
 
 Run from the repository root after `python -m pip install -e ".[test]"`:

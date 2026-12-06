@@ -166,6 +166,69 @@ def test_staff_and_resource_in_one_assignment_become_two_actions() -> None:
     assert plan.actions[1].preconditions[0] == "RequiresICU(P1)"
 
 
+def test_existing_emergency_bed_patient_gets_valid_atomic_icu_transfer_plan() -> None:
+    from environment.io import load_environment
+    from shared.schemas.patient import PatientStatus
+
+    snapshot = load_environment().get_snapshot()
+    patient = next(patient for patient in snapshot.patients if patient.id == "P1")
+    patient.status = PatientStatus.UNDER_TREATMENT
+    patient.assigned_staff_ids = ["D2"]
+    patient.assigned_resource_ids = ["EB1"]
+    next(staff for staff in snapshot.staff if staff.id == "D2").assigned_patient_ids = [
+        "P1"
+    ]
+    next(resource for resource in snapshot.resources if resource.id == "EB1").available = (
+        False
+    )
+    planner = PlanningService()
+    allocation = _allocation(
+        ResourceAssignment(
+            patient_id="P1", staff_id="D1", requirement="cardiologist"
+        ),
+        ResourceAssignment(patient_id="P1", resource_id="ICU1", requirement="icu"),
+        revision=snapshot.revision,
+    )
+    result = planner.generate_plan(snapshot, allocation, _critical_inference())
+
+    assert result.status == ResultStatus.OK
+    assert result.data is not None
+    doctor, transfer = result.data.actions
+    assert doctor.action_type == "AssignDoctor"
+    assert "PatientUnderTreatment(P1)" in doctor.preconditions
+    assert transfer.action_type == "TransferToICU"
+    assert transfer.resource_id == "ICU1"
+    assert {
+        "PatientUnderTreatment(P1)",
+        "RequiresICU(P1)",
+        "Available(ICU1)",
+        "AssignedResource(P1,EB1)",
+    } <= set(transfer.preconditions)
+    assert {
+        "PatientResourceReleased(P1,EB1)",
+        "PatientAssignedToICU(P1)",
+        "AssignedResource(P1,ICU1)",
+        "Available(EB1)",
+        "NotAvailable(ICU1)",
+    } <= set(transfer.effects)
+    validation = planner.validate_plan(snapshot, result.data)
+    assert validation.status == ResultStatus.OK
+    assert validation.data is not None and validation.data.valid
+
+    unavailable = snapshot.model_copy(deep=True)
+    next(resource for resource in unavailable.resources if resource.id == "ICU1").available = (
+        False
+    )
+    rejected = planner.validate_plan(unavailable, result.data)
+    assert rejected.status == ResultStatus.INVALID
+    assert rejected.data is not None and not rejected.data.valid
+    assert "Available(ICU1)" in rejected.data.unsatisfied_preconditions
+    patient_after_rejection = next(
+        patient for patient in unavailable.patients if patient.id == "P1"
+    )
+    assert patient_after_rejection.assigned_resource_ids == ["EB1"]
+
+
 def test_empty_allocation_is_a_valid_empty_plan() -> None:
     snapshot = MockEnvironment().get_snapshot()
     planner = PlanningService()

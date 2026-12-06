@@ -25,9 +25,11 @@ from .actions import (
     CHANGE_PATIENT_STATUS,
     ENVIRONMENT_PRECONDITIONS,
     RESOURCE_ACTIONS,
+    TRANSFER_TO_ICU,
     atom,
     resource_action,
     staff_action,
+    transfer_to_icu_action,
 )
 
 # Mirrors Member 1's patient lifecycle (environment/state.py). Kept local so
@@ -186,6 +188,12 @@ class _SimState:
             if predicate == "NotAvailable" and available:
                 return precondition
             return None
+        if predicate == "AssignedResource":
+            if len(args) != 2:
+                return f"MalformedPrecondition({precondition})"
+            if args[1] not in self.patient_resources.get(args[0], set()):
+                return precondition
+            return None
         if predicate in ENVIRONMENT_PRECONDITIONS:
             return precondition
         # A reasoning fact (RequiresICU, RequiresSpecialist, CriticalRisk, ...).
@@ -204,7 +212,15 @@ class _SimState:
             if parsed is None:
                 continue
             predicate, args = parsed
-            if predicate in _STAFF_EFFECTS and len(args) >= 2:
+            if predicate == "PatientResourceReleased" and len(args) == 2:
+                patient_id, resource_id = args
+                self.patient_resources.setdefault(patient_id, set()).discard(resource_id)
+                self.resource_patients.setdefault(resource_id, set()).discard(patient_id)
+            elif predicate == "AssignedResource" and len(args) == 2:
+                patient_id, resource_id = args
+                self.patient_resources.setdefault(patient_id, set()).add(resource_id)
+                self.resource_patients.setdefault(resource_id, set()).add(patient_id)
+            elif predicate in _STAFF_EFFECTS and len(args) >= 2:
                 patient_id, staff_id = args[0], args[1]
                 self.patient_staff.setdefault(patient_id, set()).add(staff_id)
                 self.staff_patients.setdefault(staff_id, set()).add(patient_id)
@@ -309,6 +325,7 @@ class PlanningService:
             (fact.predicate, tuple(fact.arguments)) for fact in inference.conclusions
         }
         patients = {patient.id: patient.status.value for patient in snapshot.patients}
+        patient_models = {patient.id: patient for patient in snapshot.patients}
         staff = {member.id: member for member in snapshot.staff}
         resources = {item.id: item for item in snapshot.resources}
 
@@ -330,8 +347,6 @@ class PlanningService:
                     f"Patient {patient_id!r} is {patients[patient_id]}; cannot be assigned.",
                     "allocation.assignments.patient_id",
                 )
-            first_for_patient = patient_id not in assigned_patients
-
             if assignment.staff_id:
                 member = staff.get(assignment.staff_id)
                 if member is None:
@@ -345,7 +360,14 @@ class PlanningService:
                     patient_id,
                     member.id,
                     member.role,
-                    patient_already_assigned=not first_for_patient,
+                    patient_already_assigned=(
+                        patients[patient_id] != "waiting"
+                        or bool(
+                            patient_models[patient_id].assigned_staff_ids
+                            or patient_models[patient_id].assigned_resource_ids
+                            or patient_id in assigned_patients
+                        )
+                    ),
                 )
                 actions.append(
                     PlanningAction(
@@ -378,12 +400,35 @@ class PlanningService:
                     requirement_predicate == "RequiresICU"
                     or (requirement_predicate, (patient_id,)) in conclusions
                 )
-                spec = resource_action(
-                    patient_id,
-                    resource.id,
-                    resource.type.value,
-                    requirement_available=requirement_available,
-                )
+                current_beds = [
+                    resources[resource_id]
+                    for resource_id in patient_models[patient_id].assigned_resource_ids
+                    if resource_id in resources
+                    and resources[resource_id].type.value
+                    in {"icu_bed", "emergency_bed"}
+                ]
+                if (
+                    resource.type.value == "icu_bed"
+                    and current_beds
+                    and all(bed.type.value == "emergency_bed" for bed in current_beds)
+                ):
+                    if not requirement_available:
+                        return self._error(
+                            ResultStatus.INVALID,
+                            ErrorCode.PLAN_NOT_GENERATED,
+                            f"RequiresICU({patient_id}) is required for an ICU transfer.",
+                            "inference.conclusions",
+                        )
+                    spec = transfer_to_icu_action(
+                        patient_id, current_beds[0].id, resource.id
+                    )
+                else:
+                    spec = resource_action(
+                        patient_id,
+                        resource.id,
+                        resource.type.value,
+                        requirement_available=requirement_available,
+                    )
                 actions.append(
                     PlanningAction(
                         action_id=f"A{len(actions) + 1}",
@@ -456,7 +501,60 @@ class PlanningService:
                 unsatisfied.append(
                     atom("AlreadyAssigned", action.patient_id or "?", action.resource_id)
                 )
-            if action.resource_id and sim.resource_types.get(action.resource_id) in {
+            if action.action_type == TRANSFER_TO_ICU:
+                source_beds = [
+                    parsed
+                    for effect in action.effects
+                    if (parsed := _parse_atom(effect)) is not None
+                    and parsed[0] == "PatientResourceReleased"
+                ]
+                source_bed_id = (
+                    source_beds[0][1][1]
+                    if len(source_beds) == 1 and len(source_beds[0][1]) == 2
+                    else None
+                )
+                required_preconditions = (
+                    {
+                        atom("PatientUnderTreatment", action.patient_id),
+                        atom("RequiresICU", action.patient_id),
+                        atom("Available", action.resource_id),
+                        atom("AssignedResource", action.patient_id, source_bed_id),
+                    }
+                    if action.patient_id is not None
+                    and action.resource_id is not None
+                    and source_bed_id is not None
+                    else set()
+                )
+                required_effects = (
+                    {
+                        atom("PatientResourceReleased", action.patient_id, source_bed_id),
+                        atom("PatientAssignedToICU", action.patient_id),
+                        atom("AssignedResource", action.patient_id, action.resource_id),
+                        atom("Available", source_bed_id),
+                        atom("NotAvailable", action.resource_id),
+                    }
+                    if action.patient_id is not None
+                    and action.resource_id is not None
+                    and source_bed_id is not None
+                    else set()
+                )
+                valid_transfer = (
+                    action.patient_id is not None
+                    and action.resource_id is not None
+                    and sim.resource_types.get(action.resource_id) == "icu_bed"
+                    and source_bed_id is not None
+                    and source_beds[0][1][0] == action.patient_id
+                    and sim.resource_types.get(source_bed_id)
+                    == "emergency_bed"
+                    and source_bed_id in sim.patient_resources.get(action.patient_id, set())
+                    and required_preconditions <= set(action.preconditions)
+                    and required_effects <= set(action.effects)
+                )
+                if not valid_transfer:
+                    unsatisfied.append(
+                        f"InvalidBedTransfer({action.patient_id or '?'},{action.resource_id or '?'})"
+                    )
+            elif action.resource_id and sim.resource_types.get(action.resource_id) in {
                 "icu_bed",
                 "emergency_bed",
             }:

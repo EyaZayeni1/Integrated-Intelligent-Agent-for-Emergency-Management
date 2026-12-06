@@ -82,6 +82,7 @@ canvas { display: block; width: 100%; height: min(64vh, 590px); min-height: 420p
 .agent-bubble { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-start; gap: 9px; width: min(82%, 500px); padding: 11px 14px; border: 1px solid rgb(255 255 255 / 90%); border-radius: 14px; background: rgb(255 255 255 / 92%); box-shadow: 0 5px 20px rgb(38 68 55 / 12%); color: #435b53; font-size: 12px; line-height: 1.45; }
 .bubble-avatar { color: var(--green); font-size: 18px; line-height: 1; }
 .invalidated-banner { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); padding: 8px 13px; border: 1px solid #f2c5bd; border-radius: 999px; background: #fff1ed; color: #a64c40; font-size: 11px; font-weight: 700; box-shadow: var(--shadow); }
+.invalidated-banner.warning { border-color: #eed69e; background: #fff8e7; color: #856321; }
 
 .game-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 13px 15px; }
 .button { min-height: 36px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: #405651; font-size: 11px; font-weight: 700; transition: transform .15s, box-shadow .15s, border-color .15s; }
@@ -94,9 +95,12 @@ canvas { display: block; width: 100%; height: min(64vh, 590px); min-height: 420p
 .side-panel { display: grid; gap: 14px; }
 .card { padding: 16px; }
 .card-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.demo-card p { margin: 10px 0 0; color: #60756d; font-size: 10px; line-height: 1.5; }
+.demo-card p strong { color: var(--ink); }
 .cycle-indicator, .journal-count { padding: 5px 8px; border-radius: 999px; background: #eef4f1; color: #71817c; font-size: 9px; font-weight: 800; letter-spacing: .06em; white-space: nowrap; }
 .cycle-indicator.active { background: #e3f5ec; color: #287c5b; }
 .cycle-indicator.replanned { background: #fff1ed; color: #a64c40; }
+.cycle-indicator.warning { background: #fff8e7; color: #856321; }
 .stage-list { display: grid; gap: 8px; margin: 17px 0 15px; }
 .stage { display: flex; gap: 9px; align-items: center; color: #71817c; font-size: 11px; }
 .stage span { display: grid; width: 21px; height: 21px; place-items: center; border-radius: 7px; background: #f0f4f2; color: #8a9a94; font-size: 10px; font-weight: 700; }

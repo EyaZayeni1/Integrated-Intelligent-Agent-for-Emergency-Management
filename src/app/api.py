@@ -110,6 +110,13 @@ def create_app(session: SimulationSession | None = None) -> FastAPI:
         except (SimulationConflict, ValueError) as error:
             raise HTTPException(status_code=409, detail=str(error)) from error
 
+    @application.post("/api/events/professor-demo-critical-patient")
+    def add_professor_demo_critical_patient() -> dict[str, Any]:
+        try:
+            return simulation.add_professor_demo_critical_patient()
+        except (SimulationConflict, ValueError) as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+
     @application.post("/api/events/{kind}")
     def trigger_event(kind: str) -> dict[str, Any]:
         try:

@@ -41,6 +41,8 @@ export const api = {
   randomCriticalPatient: () =>
     request("/events/random-critical-patient", { method: "POST" }),
   randomPatient: () => request("/events/random-patient", { method: "POST" }),
+  professorDemoCriticalPatient: () =>
+    request("/events/professor-demo-critical-patient", { method: "POST" }),
   trigger: (kind) =>
     request(`/events/${encodeURIComponent(kind)}`, { method: "POST" }),
 };

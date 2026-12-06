@@ -20,6 +20,9 @@ class ExecutionManager:
     def cancel_pending(self) -> None:
         self._pending_plan = None
 
+    def replace_pending(self, plan: ActionPlan) -> None:
+        self._pending_plan = plan.model_copy(deep=True)
+
     def start(
         self,
         plan: ActionPlan,
@@ -107,6 +110,21 @@ class ExecutionManager:
                 payload["staff_id"] = action.staff_id
             if action.resource_id is not None:
                 payload["resource_id"] = action.resource_id
+            release_effects = [
+                effect
+                for effect in action.effects
+                if effect.startswith("PatientResourceReleased(")
+                and effect.endswith(")")
+            ]
+            if release_effects:
+                if len(release_effects) != 1:
+                    return None
+                arguments = release_effects[0][
+                    len("PatientResourceReleased(") : -1
+                ].split(",")
+                if len(arguments) != 2 or arguments[0] != action.patient_id:
+                    return None
+                payload["release_resource_id"] = arguments[1]
             event_type = EnvironmentEventType.RESOURCE_ASSIGNED
         else:
             status_effect = next(
